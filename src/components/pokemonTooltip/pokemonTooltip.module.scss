@@ -36,6 +36,14 @@
   pointer-events: auto;
 }
 
+/* 클릭 후 마우스가 위에 남아도 툴팁 유지되지 않게 */
+:global(.pokemonTooltipHost.tooltipDismissed:hover) .tooltip,
+:global(.pokemonTooltipHost.tooltipDismissed:focus-within) .tooltip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .tooltipBtn {
   display: block;
   padding: 6px 10px;

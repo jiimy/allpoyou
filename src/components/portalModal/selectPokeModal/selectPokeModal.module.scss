@@ -1,23 +1,215 @@
 .modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(550px, calc(100vw - 40px));
   height: fit-content;
   max-height: 845px;
   height: 100%;
   overflow: hidden;
+  padding: 20px 40px 30px 40px;
 
   @include media-mo {
     max-height: calc(100vh - 80px);
+    width: calc(100% - 60px);
+    padding: 20px 36px 28px 36px;
   }
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fafafa;
+  font-size: 13px;
+  font-weight: 700;
+  color: #bbb;
+  cursor: default;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.leftArrow {
+  left: 8px;
+}
+
+.rightArrow {
+  right: 8px;
+}
+
+.arrowActive {
+  opacity: 1;
+  color: #2c7de5;
+  border-color: #2c7de5;
+  background: #eef5ff;
+  cursor: pointer;
+
+  &:hover {
+    background: #dcecff;
+  }
+}
+
+.viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.slider {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  transform: translateX(0);
+  transition: transform 0.32s ease;
+}
+
+.sliderList {
+  transform: translateX(-50%);
+}
+
+.panel {
+  width: 50%;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .content {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  flex: 1;
+  height: 100%;
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
+}
+
+.listContent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-right: 4px;
+}
+
+.listTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #222;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.listCount {
+  font-size: 13px;
+  font-weight: 600;
+  color: #777;
+}
+
+.listControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.backToInitialBtn {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  background: #fff;
+  color: #444;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+
+  &:hover {
+    color: #2c7de5;
+    border-color: #2c7de5;
+    background: #eef5ff;
+  }
+}
+
+.controlSep {
+  color: #bbb;
+  font-size: 12px;
+}
+
+.sortRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sortBtn {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #888;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+
+  &:hover {
+    color: #555;
+    background: #f3f3f3;
+  }
+}
+
+.sortBtnActive {
+  color: #2c7de5;
+  background: #eef5ff;
+}
+
+.pokemonList {
+  display: grid;
+  flex:1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  @include media-mo {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+
+  :global([class^="pokemonTooltip"]) {
+      top: 19%;
+      left: 62%;
+      @include media-mo {
+        left: 66%;
+      }
+    }
+}
+
+.empty,
+.emptyError {
+  margin: 24px 0 0;
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+}
+
+.emptyError {
+  color: #c22e28;
 }
 
 .header {
@@ -179,13 +371,43 @@
 }
 
 .statGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statRow {
   display: grid;
   gap: 6px 8px;
   grid-template-columns: 40px 36px 1fr;
   align-items: center;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: #f5f8ff;
+    border-color: #d7e6ff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2c7de5;
+    outline-offset: 1px;
+  }
+
   @include media-mo {
     gap: 2px 8px;
   }
+}
+
+.statRowSelected {
+  background: #eef5ff;
+  border-color: #2c7de5;
 }
 
 .statLabel {
@@ -345,6 +567,11 @@
     outline: 2px solid #6390f0;
     outline-offset: 1px;
   }
+}
+
+.abilityItemSelected {
+  background: #eef5ff;
+  border-color: #2c7de5;
 }
 
 %button, %a {
@@ -512,6 +739,11 @@
     outline: 2px solid #2c7de5;
     outline-offset: 1px;
   }
+}
+
+.moveItemSelected {
+  background: #eef5ff;
+  border-color: #2c7de5;
 }
 
 .moveName {

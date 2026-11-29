@@ -34,13 +34,22 @@ const PokemonTooltip = ({
                 return;
               }
               onViewInfo(event);
+              // focus-within 때문에 툴팁이 남는 것 방지
+              event.currentTarget.blur();
             }}
           >
             {viewInfoLabel}
           </button>
         </li>
         <li>
-          <button type="button" className={s.tooltipBtn} onClick={onAddToTeam}>
+          <button
+            type="button"
+            className={s.tooltipBtn}
+            onClick={(event) => {
+              onAddToTeam(event);
+              event.currentTarget.blur();
+            }}
+          >
             {addToTeamLabel}
           </button>
         </li>

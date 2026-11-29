@@ -14,7 +14,7 @@ import {
 
 import s from './noticeModal.module.scss';
 
-const CURRENT_UPDATE_VERSION = '2026-10-07';
+const CURRENT_UPDATE_VERSION = '2026-11-29';
 
 const NoticeModal = () => {
   const pathname = usePathname() ?? '';
@@ -74,14 +74,20 @@ const NoticeModal = () => {
         <h2 className={s.title}>업데이트 안내</h2>
 
         <div className={s.currentSection}>
-          26.10.07
+          26.11.29
           <ul className={s.list}>
             <li className={s.item}>
-              팀만들기 페이지
+              도감 페이지 - 포켓몬 정보보기 팝업
               <span className={s.subText}>
-                - 팀에 속한 포켓몬에 별명 추가 가능
+                - 종족값의 각 값(hp, 공격, 방어 등)을 선택 시 같은 값을 가진 포켓몬 목록을 보여줍니다. 
+                <br/>
+                (예: 리자몽 -&gt; hp선택(hp78) -&gt; 루차뷸, 리자몽, 모크나이퍼, 블레이범 등 출력)
                 <br />
-                - 파티 전체 약점 보완 (파티 전체에서 2배 피해를 보완), 파티 반감 보완 (파티 전체에서 0/0.5배로 받게 하기)
+                <br/>
+                - 특성 및 기술 선택시 각 페이지에서 검색되지 않고, 포켓몬 목록을 보여줍니다. 
+                <br/>
+                <br />
+                - 포켓몬 목록은 키보드의 q, e와 좌우 화살표 버튼 선택으로 이동할 수 있습니다.
               </span>
             </li>
           </ul>
@@ -90,6 +96,17 @@ const NoticeModal = () => {
         <details className={s.pastDetails}>
           <summary className={s.pastSummary}>지난 업데이트 내역</summary>
           <div className={s.pastBody}>
+            26.10.07
+            <ul className={s.list}>
+              <li className={s.item}>
+                팀만들기 페이지
+                <span className={s.subText}>
+                  - 팀에 속한 포켓몬에 별명 추가 가능
+                  <br />
+                  - 파티 전체 약점 보완 (파티 전체에서 2배 피해를 보완), 파티 반감 보완 (파티 전체에서 0/0.5배로 받게 하기)
+                </span>
+              </li>
+            </ul>
             26.10.03
             <ul className={s.list}>
               <li className={s.item}>

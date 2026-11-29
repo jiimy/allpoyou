@@ -1,12 +1,11 @@
 'use client';
 
 import classNames from 'classnames';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import ModalFrame from '@/components/portalModal/ModalFrame';
-import PokemonTooltip from '@/components/pokemonTooltip/PokemonTooltip';
+import PokemonRow from '@/components/pokemonRow/PokemonRow';
 import TypePicker from '@/components/type/TypePicker';
 import TypeResult from '@/components/type/TypeResult';
 import { typeTranslation } from '@/constants/pokemonType';
@@ -22,7 +21,6 @@ import { useTypeCalcStore } from '@/store/TypeCalcStore';
 import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import type { ChildrenModalType } from '@/types/modal';
-import { getPokemonStaticImage } from '@/utils/pokemonDisplay';
 import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
 
 import s from './typeCalcModal.module.scss';
@@ -344,7 +342,7 @@ const TypeCalcModal = ({
                   <p className={s.empty}>해당 타입의 포켓몬이 없습니다.</p>
                 ) : (
                   matchedPokemon.map((pokemon) => (
-                    <PokemonRecommendRow
+                    <PokemonRow
                       key={pokemon.id}
                       pokemon={pokemon}
                       onViewInfo={handleViewInfo}
@@ -379,66 +377,5 @@ const TypeCalcModal = ({
     </>
   );
 };
-
-function PokemonRecommendRow({
-  pokemon,
-  onViewInfo,
-  onAddToTeam,
-}: {
-  pokemon: Pokemon;
-  onViewInfo: (pokemon: Pokemon) => void;
-  onAddToTeam: (pokemon: Pokemon) => void;
-}) {
-  const [imageError, setImageError] = useState(false);
-  const imageUrl = getPokemonStaticImage(pokemon.images);
-
-  return (
-    <div
-      className={classNames(s.pokemonRow, 'pokemonTooltipHost')}
-      tabIndex={0}
-    >
-      <PokemonTooltip
-        onViewInfo={(event) => {
-          event.stopPropagation();
-          onViewInfo(pokemon);
-        }}
-        onAddToTeam={(event) => {
-          event.stopPropagation();
-          onAddToTeam(pokemon);
-        }}
-      />
-      <div className={s.pokemonThumb}>
-        {imageUrl && !imageError ? (
-          <Image
-            src={imageUrl}
-            alt={pokemon.nameKo}
-            width={40}
-            height={40}
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <span className={s.thumbFallback}>?</span>
-        )}
-      </div>
-      <div className={s.pokemonMeta}>
-        <span className={s.pokemonName}>
-          <span className={s.pokemonNumber}>#{pokemon.number}</span>
-          {pokemon.nameKo}
-        </span>
-        <div className={s.pokemonTypes}>
-          {pokemon.types.map((type) => (
-            <span
-              key={type}
-              className={s.typeBadge}
-              style={{ background: TYPE_COLOR[type] ?? '#999' }}
-            >
-              {type}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default TypeCalcModal;
