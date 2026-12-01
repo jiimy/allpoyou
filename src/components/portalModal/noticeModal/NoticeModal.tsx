@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { usePathname } from 'next/navigation';
 
 import ModalFrame from '@/components/portalModal/ModalFrame';
 import { useNoticeModalStore } from '@/store/NoticeModalStore';
 import {
   clearNoticeDismiss,
   dismissNotice,
+  dismissNoticeForSession,
   isNoticeDismissed,
+  isNoticeHidden,
   subscribeNoticeDismiss,
 } from '@/utils/noticeModalStorage';
 
@@ -17,21 +18,24 @@ import s from './noticeModal.module.scss';
 const CURRENT_UPDATE_VERSION = '2026-11-29';
 
 const NoticeModal = () => {
-  const pathname = usePathname() ?? '';
   const storeOpen = useNoticeModalStore((state) => state.isOpen);
   const setStoreOpen = useNoticeModalStore((state) => state.setIsOpen);
 
+  const noticeHidden = useSyncExternalStore(
+    subscribeNoticeDismiss,
+    () => isNoticeHidden(CURRENT_UPDATE_VERSION),
+    () => true,
+  );
   const storedDismissed = useSyncExternalStore(
     subscribeNoticeDismiss,
     () => isNoticeDismissed(CURRENT_UPDATE_VERSION),
     () => true,
   );
 
-  const [closedPath, setClosedPath] = useState<string | null>(null);
   const [hideUntilNextUpdate, setHideUntilNextUpdate] = useState(false);
   const [checkboxReady, setCheckboxReady] = useState(false);
 
-  const autoOpen = !storedDismissed && closedPath !== pathname;
+  const autoOpen = !noticeHidden;
   const open = storeOpen || autoOpen;
 
   if (open && !checkboxReady) {
@@ -54,9 +58,9 @@ const NoticeModal = () => {
       dismissNotice(CURRENT_UPDATE_VERSION);
     } else {
       clearNoticeDismiss();
+      dismissNoticeForSession(CURRENT_UPDATE_VERSION);
     }
 
-    setClosedPath(pathname);
     setStoreOpen(false);
   };
 
