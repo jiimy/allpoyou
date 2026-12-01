@@ -152,6 +152,10 @@ function PokemonCard({
   );
   const toggleFavorite = usePokemonFavoriteStore((state) => state.toggleFavorite);
 
+  useEffect(() => {
+    setImageError(false);
+  }, [imageUrl]);
+
   return (
     <article
       className={`${s.card} ${s.cardSelectable} pokemonTooltipHost`}
@@ -199,6 +203,7 @@ function PokemonCard({
             width={96}
             height={96}
             className={s.image}
+            unoptimized
             onError={() => setImageError(true)}
           />
         ) : (

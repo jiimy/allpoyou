@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import PokemonTooltip from '@/components/pokemonTooltip/PokemonTooltip';
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
@@ -28,6 +28,10 @@ function PokemonRow({
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const imageUrl = getPokemonStaticImage(pokemon.images);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [imageUrl]);
 
   const dismissTooltip = () => {
     setTooltipDismissed(true);
@@ -60,6 +64,7 @@ function PokemonRow({
             alt={pokemon.nameKo}
             width={40}
             height={40}
+            unoptimized
             onError={() => setImageError(true)}
           />
         ) : (
