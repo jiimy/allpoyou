@@ -50,6 +50,11 @@ function ItemCard({
   const [src, setSrc] = useState(primarySrc);
   const [imageError, setImageError] = useState(false);
 
+  useEffect(() => {
+    setSrc(primarySrc);
+    setImageError(false);
+  }, [primarySrc]);
+
   const handleClick = () => {
     if (!selectable) return;
     onSelect?.();
@@ -96,6 +101,7 @@ function ItemCard({
             width={48}
             height={48}
             className={s.image}
+            unoptimized
             onError={handleImageError}
           />
         )}
