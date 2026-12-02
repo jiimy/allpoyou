@@ -750,7 +750,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 2px;
+}
+
+.evTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .evTitle {
@@ -759,10 +767,47 @@
   color: #555;
 }
 
+.evModeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  background: #fff;
+  color: #555;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+
+  &:hover {
+    border-color: #6390f0;
+    background: #f0f7ff;
+    color: #3d6fd8;
+  }
+}
+
+.evModeValue {
+  min-width: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.evModeArrows {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -1px;
+  color: #888;
+}
+
 .evTotal {
   font-size: 14px;
   font-weight: 600;
   color: #888;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .evTotalFull {
@@ -823,6 +868,11 @@
   font-size: 13px;
   font-weight: 600;
   color: #333;
+  font-variant-numeric: tabular-nums;
+}
+
+.evValueWide {
+  width: 32px;
 }
 
 .dropdown {

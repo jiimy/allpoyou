@@ -14,8 +14,11 @@ import {
   EV_STAT_KEYS,
   EV_STAT_MAX,
   EV_TOTAL_MAX,
+  EV_TOTAL_MAX_CLASSIC,
+  stagesToClassicEvs,
   TEAM_SLOT_COUNT,
   usePokemonTeamStore,
+  type EvDisplayMode,
   type EvStatKey,
   type TeamPokemonEvs,
 } from '@/store/PokemonTeamStore';
@@ -318,6 +321,11 @@ const Team: React.FC<TeamProps> = ({
     null,
   );
   const [nicknameDraft, setNicknameDraft] = useState('');
+  const [evDisplayMode, setEvDisplayMode] = useState<EvDisplayMode>('66');
+
+  const toggleEvDisplayMode = useCallback(() => {
+    setEvDisplayMode((prev) => (prev === '66' ? '510' : '66'));
+  }, []);
   const nicknameInputRef = useRef<HTMLInputElement | null>(null);
 
   const isTeamFull = useMemo(
@@ -1283,24 +1291,50 @@ const Team: React.FC<TeamProps> = ({
                     S: 0,
                     total: 0,
                   };
+                  const classicEvs = stagesToClassicEvs(evs);
+                  const isClassicMode = evDisplayMode === '510';
+                  const displayEvs = isClassicMode ? classicEvs : evs;
+                  const displayTotalMax = isClassicMode
+                    ? EV_TOTAL_MAX_CLASSIC
+                    : EV_TOTAL_MAX;
                   const remaining = EV_TOTAL_MAX - evs.total;
                   return (
                     <div className={s.evWrap}>
                       <div className={s.evHeader}>
-                        <span className={s.evTitle}>노력치</span>
+                        <div className={s.evTitleRow}>
+                          <span className={s.evTitle}>노력치</span>
+                          <button
+                            type="button"
+                            className={s.evModeToggle}
+                            onClick={toggleEvDisplayMode}
+                            aria-label={`노력치 ${evDisplayMode}분배형, 클릭하여 ${isClassicMode ? '66' : '510'}분배형으로 전환`}
+                            title={
+                              isClassicMode
+                                ? '66분배형으로 보기'
+                                : '510분배형으로 보기'
+                            }
+                          >
+                            <span className={s.evModeValue}>{evDisplayMode}</span>
+                            <span className={s.evModeArrows} aria-hidden>
+                              ↑↓
+                            </span>
+                          </button>
+                        </div>
                         <span
                           className={cn(s.evTotal, {
-                            [s.evTotalFull]: evs.total >= EV_TOTAL_MAX,
+                            [s.evTotalFull]:
+                              displayEvs.total >= displayTotalMax,
                           })}
                         >
-                          {evs.total} / {EV_TOTAL_MAX}
+                          {displayEvs.total} / {displayTotalMax}
                         </span>
                       </div>
                       {EV_STAT_KEYS.map((statKey) => {
-                        const value = evs[statKey];
-                        const canDec = value > 0;
+                        const stageValue = evs[statKey];
+                        const displayValue = displayEvs[statKey];
+                        const canDec = stageValue > 0;
                         const canInc =
-                          value < EV_STAT_MAX && remaining > 0;
+                          stageValue < EV_STAT_MAX && remaining > 0;
                         return (
                           <div key={statKey} className={s.evRow}>
                             <span className={s.evLabel}>
@@ -1323,18 +1357,24 @@ const Team: React.FC<TeamProps> = ({
                                 disabled={!canDec}
                                 onClick={() => onAdjustEv(index, statKey, 'dec')}
                                 aria-label={`${STAT_LABEL_BY_KEY[statKey]} 1 감소`}
-                                title="-1"
+                                title={isClassicMode ? '-4/-8' : '-1'}
                               >
                                 ▼
                               </button>
-                              <span className={s.evValue}>{value}</span>
+                              <span
+                                className={cn(s.evValue, {
+                                  [s.evValueWide]: isClassicMode,
+                                })}
+                              >
+                                {displayValue}
+                              </span>
                               <button
                                 type="button"
                                 className={s.evBtn}
                                 disabled={!canInc}
                                 onClick={() => onAdjustEv(index, statKey, 'inc')}
                                 aria-label={`${STAT_LABEL_BY_KEY[statKey]} 1 증가`}
-                                title="+1"
+                                title={isClassicMode ? '+4/+8' : '+1'}
                               >
                                 ▲
                               </button>

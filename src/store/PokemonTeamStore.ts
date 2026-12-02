@@ -19,13 +19,63 @@ export type TeamPokemonEvs = {
   total: number;
 };
 
+/** 66분배형 (저장·편집 기준) */
 export const EV_TOTAL_MAX = 66;
 export const EV_STAT_MAX = 32;
+/** 510분배형 (표시용 변환) */
+export const EV_TOTAL_MAX_CLASSIC = 510;
+export const EV_STAT_MAX_CLASSIC = 252;
 export const EV_STAT_KEYS = ['H', 'A', 'B', 'C', 'D', 'S'] as const;
 export type EvStatKey = (typeof EV_STAT_KEYS)[number];
+export type EvDisplayMode = '66' | '510';
 
 export function createEmptyEvs(): TeamPokemonEvs {
   return { H: 0, A: 0, B: 0, C: 0, D: 0, S: 0, total: 0 };
+}
+
+/** 66분배 1포인트 → 510분배 실수치 (1→4, 이후 +8) */
+export function stageToClassicEv(stage: number): number {
+  if (stage <= 0) return 0;
+  return 8 * stage - 4;
+}
+
+/**
+ * 66분배값을 510분배값으로 변환.
+ * 합이 510을 넘으면(예: 32/32/2 → 252/252/12) 초과분을 252 미만 스탯에서 깎아
+ * 252/252/6처럼 맞춤.
+ */
+export function stagesToClassicEvs(stages: TeamPokemonEvs): TeamPokemonEvs {
+  const values: Record<EvStatKey, number> = {
+    H: stageToClassicEv(stages.H),
+    A: stageToClassicEv(stages.A),
+    B: stageToClassicEv(stages.B),
+    C: stageToClassicEv(stages.C),
+    D: stageToClassicEv(stages.D),
+    S: stageToClassicEv(stages.S),
+  };
+
+  let total =
+    values.H + values.A + values.B + values.C + values.D + values.S;
+
+  if (total > EV_TOTAL_MAX_CLASSIC) {
+    let excess = total - EV_TOTAL_MAX_CLASSIC;
+    const partialKeys = EV_STAT_KEYS.filter(
+      (key) => values[key] > 0 && values[key] < EV_STAT_MAX_CLASSIC,
+    ).sort((a, b) => values[b] - values[a]);
+    const maxKeys = EV_STAT_KEYS.filter(
+      (key) => values[key] >= EV_STAT_MAX_CLASSIC,
+    );
+    for (const key of [...partialKeys, ...maxKeys]) {
+      if (excess <= 0) break;
+      const cut = Math.min(excess, values[key]);
+      values[key] -= cut;
+      excess -= cut;
+    }
+    total =
+      values.H + values.A + values.B + values.C + values.D + values.S;
+  }
+
+  return { ...values, total };
 }
 
 export type TeamPokemonSlot = {

@@ -160,11 +160,14 @@ function PublicTeamFeedInner({
 
         {filteredTeams.length === 0 ? (
           pochampsEnabled ? null : (
+            <>
             <p className={s.empty}>
               {keyword.trim()
                 ? `"${keyword.trim()}"(으)로 검색된 팀이 없습니다.`
                 : emptyMessage}
             </p>
+                샘플 팀
+            </>
           )
         ) : (
           <div className={s.listWrap}>
