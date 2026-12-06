@@ -10,6 +10,7 @@ import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
 import {
   ALL_ABILITIES,
   filterAbilities,
+  getAbilitySummary,
   getPokemonsWithAbilityFlags,
   isPokemonHiddenAbility,
   type PokemonWithAbilityFlag,
@@ -18,6 +19,7 @@ import { getPokemonStaticImage } from '@/utils/pokemonDisplay';
 import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
 import SelectPokeModal from '@/components/portalModal/selectPokeModal/SelectPokeModal';
 import { useUrlQueryParams } from '@/hooks/useUrlQueryParams';
+import { usePochampsStore } from '@/store/PochampsStore';
 
 import s from '@/app/abilities/abilities.module.scss';
 import PokemonTooltip from '../pokemonTooltip/PokemonTooltip';
@@ -141,6 +143,9 @@ export default function AbilitiesList({
   const finalEvolutionOnly = usePokemonListFilterStore(
     (state) => state.finalEvolutionOnly,
   );
+  const pochampsEnabled = usePochampsStore((state) => state.enabled);
+  const pochampsHydrated = usePochampsStore((state) => state.hasHydrated);
+  const pochampsActive = pochampsHydrated && pochampsEnabled;
 
   const urlAbilityId = parseIntParam('abilityId');
   const urlPokemonId = parseIntParam('pokemonId');
@@ -273,9 +278,9 @@ export default function AbilitiesList({
 
             return (
               <AbilityCard
-                key={ability.id}
+                key={`${ability.id}:${pochampsActive ? 'pochams' : 'standard'}`}
                 nameKo={ability.nameKo}
-                summary={ability.summary}
+                summary={getAbilitySummary(ability.nameKo) ?? ability.summary}
                 matchedEntries={matchedEntries}
                 selected={isSelected}
                 onSelect={() => handleAbilitySelect(ability.id)}

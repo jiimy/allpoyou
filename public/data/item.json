@@ -1731,7 +1731,9 @@
     "description": "기술을 구애받는 머리띠. 지니게 하면 공격은 올라가지만 똑같은 기술밖에 쓰지 못한다.",
     "cost": 4000,
     "categoryEn": "choice",
-    "categoryKo": "choice"
+    "categoryKo": "choice",
+    "battlePoint": 700,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 198,
@@ -2263,7 +2265,9 @@
     "description": "만지면 독을 발산하는 이상한 구슬. 지니게 하면 배틀 중에 맹독 상태가 된다.",
     "cost": 4000,
     "categoryEn": "bad-held-items",
-    "categoryKo": "bad-held-items"
+    "categoryKo": "bad-held-items",
+    "battlePoint": 1000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 250,
@@ -2272,7 +2276,9 @@
     "description": "만지면 열을 내는 이상한 구슬. 지니게 하면 배틀 중에 화상 상태가 된다.",
     "cost": 4000,
     "categoryEn": "bad-held-items",
-    "categoryKo": "bad-held-items"
+    "categoryKo": "bad-held-items",
+    "battlePoint": 1000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 251,
@@ -2509,7 +2515,9 @@
     "description": "기술을 구애받는 안경. 지니게 하면 특수공격이 올라가지만 같은 기술밖에 쓸 수 없다.",
     "cost": 4000,
     "categoryEn": "choice",
-    "categoryKo": "choice"
+    "categoryKo": "choice",
+    "battlePoint": 700,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 275,
@@ -5848,7 +5856,9 @@
     "description": "약점을 공격당했을 때 공격과 특수공격이 각각 크게 올라간다.",
     "cost": 1000,
     "categoryEn": "held-items",
-    "categoryKo": "held-items"
+    "categoryKo": "held-items",
+    "battlePoint": 1000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 683,
@@ -6512,7 +6522,9 @@
     "description": "라티아스에게 지니게 하면 배틀할 때 메가진화할 수 있는 신비한 메가스톤의 일종.",
     "cost": 0,
     "categoryEn": "mega-stones",
-    "categoryKo": "mega-stones"
+    "categoryKo": "mega-stones",
+    "battlePoint": 2000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 761,
@@ -6521,7 +6533,9 @@
     "description": "라티오스에게 지니게 하면 배틀할 때 메가진화할 수 있는 신비한 메가스톤의 일종.",
     "cost": 0,
     "categoryEn": "mega-stones",
-    "categoryKo": "mega-stones"
+    "categoryKo": "mega-stones",
+    "battlePoint": 2000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 762,
@@ -7318,7 +7332,9 @@
     "description": "사용하면 동료를 부르기 쉬워진다. 지니게 하면 위협을 받았을 때 스피드가 올라간다. 사용하면 없어진다.",
     "cost": 4000,
     "categoryEn": "held-items",
-    "categoryKo": "held-items"
+    "categoryKo": "held-items",
+    "battlePoint": 1000,
+    "availableTypes": ["poChams"]
   },
   {
     "id": 884,
@@ -11988,5 +12004,38 @@
     "cost": 0,
     "categoryEn": "mega-stones",
     "categoryKo": "mega-stones"
+  },
+  {
+    "id": 1683,
+    "name": "mimic-herb",
+    "nameKo": "흉내허브",
+    "description": "상대의 능력이 올라갔을 때 자신의 같은 능력이 올라가는 허브. 사용하면 없어진다.",
+    "cost": 4000,
+    "categoryEn": "held-items",
+    "categoryKo": "held-items",
+    "battlePoint": 1000,
+    "availableTypes": ["poChams"]
+  },
+  {
+    "id": 1684,
+    "name": "heatranite",
+    "nameKo": "히드런나이트",
+    "description": "히드런에게 지니게 하면 배틀할 때 메가진화할 수 있는 신비한 메가스톤의 일종.",
+    "cost": 0,
+    "categoryEn": "mega-stones",
+    "categoryKo": "mega-stones",
+    "battlePoint": 2000,
+    "availableTypes": ["poChams"]
+  },
+  {
+    "id": 1685,
+    "name": "tatsugirite",
+    "nameKo": "싸리용나이트",
+    "description": "싸리용에게 지니게 하면 배틀할 때 메가진화할 수 있는 신비한 메가스톤의 일종.",
+    "cost": 0,
+    "categoryEn": "mega-stones",
+    "categoryKo": "mega-stones",
+    "battlePoint": 2000,
+    "availableTypes": ["poChams"]
   }
 ] 

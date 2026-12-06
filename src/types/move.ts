@@ -13,10 +13,14 @@ export type MoveDbEntry = {
   englishName: string;
   koreanName: string;
   description: string;
+  /** 포챔스 ON일 때 대체 설명 (없으면 description 사용) */
+  descriptionPochams?: string;
   type: string;
   damage_class: MoveDamageClass;
   power: MoveStatValue;
-  accuracy: number | null;
+  accuracy: MoveStatValue;
+  /** 추가효과 확률 (예: 스톤샤워 풀죽음) */
+  effectChance?: MoveStatValue;
   pp: MoveStatValue;
 };
 

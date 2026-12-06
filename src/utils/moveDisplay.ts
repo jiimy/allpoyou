@@ -104,6 +104,16 @@ export function getMoveStatsTitle(
   return [
     `${getDamageClassLabel(move.damage_class)}`,
     `위력 ${formatMoveStat(resolveMoveStat(move.power, pochampsActive))}`,
-    `명중률 ${formatMoveStat(move.accuracy)}`,
+    `명중률 ${formatMoveStat(resolveMoveStat(move.accuracy, pochampsActive))}`,
   ].join(' · ');
+}
+
+export function getMoveDescription(
+  move: Pick<MoveDbEntry, 'description' | 'descriptionPochams'>,
+  pochampsActive = false,
+): string {
+  if (pochampsActive && move.descriptionPochams) {
+    return move.descriptionPochams;
+  }
+  return move.description;
 }

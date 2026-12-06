@@ -20,6 +20,7 @@ import {
 import {
   formatMoveStat,
   getDamageClassLabel,
+  getMoveDescription,
   getMoveTypeKo,
   resolveMoveStat,
   sortMoves,
@@ -106,7 +107,9 @@ function MoveRow({
         }}
       />
       <h3 className={s.name}>{move.koreanName}</h3>
-      <p className={s.description}>{move.description}</p>
+      <p className={s.description}>
+        {getMoveDescription(move, pochampsActive)}
+      </p>
       <p className={s.meta}>
         <span>
           <span className={s.metaLabel}>타입 </span>
@@ -127,12 +130,19 @@ function MoveRow({
         </span>
         <span>
           <span className={s.metaLabel}>명중률 </span>
-          {formatMoveStat(move.accuracy)}
+          {formatMoveStat(resolveMoveStat(move.accuracy, pochampsActive))}
         </span>
         <span>
           <span className={s.metaLabel}>PP </span>
           {formatMoveStat(resolveMoveStat(move.pp, pochampsActive))}
         </span>
+        {move.effectChance != null ? (
+          <span>
+            <span className={s.metaLabel}>풀죽음 </span>
+            {formatMoveStat(resolveMoveStat(move.effectChance, pochampsActive))}
+            %
+          </span>
+        ) : null}
       </p>
     </li>
   );

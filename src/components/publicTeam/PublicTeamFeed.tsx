@@ -166,7 +166,7 @@ function PublicTeamFeedInner({
                 ? `"${keyword.trim()}"(으)로 검색된 팀이 없습니다.`
                 : emptyMessage}
             </p>
-                샘플 팀
+                {/* 샘플 팀 */}
             </>
           )
         ) : (

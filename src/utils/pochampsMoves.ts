@@ -63,6 +63,12 @@ export function pochampsDisplayToNameCandidates(displayName: string): string[] {
     out.add('lycanrocmidday');
   }
 
+  // 싸리용 기본 표기는 curly 폼
+  if (/^Tatsugiri$/i.test(raw)) {
+    out.add('tatsugiri-curly');
+    out.add('tatsugiricurly');
+  }
+
   return [...out];
 }
 

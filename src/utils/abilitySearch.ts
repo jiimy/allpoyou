@@ -1,16 +1,20 @@
 import abilitiesData from '@/constants/abilities.json';
 
 import type { Pokemon } from '@/store/PokemonStore';
+import { usePochampsStore } from '@/store/PochampsStore';
 
 export type AbilityListItem = {
   id: number;
   nameKo: string;
   summary: string;
+  summaryPochams?: string;
 };
 
 type AbilityJsonEntry = {
   nameKo: string;
   summary: string;
+  /** 포챔스 ON일 때 대체 설명 (없으면 summary 사용) */
+  summaryPochams?: string;
 };
 
 export const ALL_ABILITIES: AbilityListItem[] = Object.entries(
@@ -20,6 +24,7 @@ export const ALL_ABILITIES: AbilityListItem[] = Object.entries(
     id: Number(id),
     nameKo: entry.nameKo,
     summary: entry.summary,
+    summaryPochams: entry.summaryPochams,
   }))
   .filter((entry) => Number.isFinite(entry.id))
   .sort((a, b) => a.nameKo.localeCompare(b.nameKo, 'ko'));
@@ -28,11 +33,31 @@ const ABILITY_SUMMARY_BY_NAME = Object.fromEntries(
   ALL_ABILITIES.map((ability) => [ability.nameKo, ability.summary]),
 ) as Record<string, string>;
 
+const ABILITY_POCHAMS_SUMMARY_BY_NAME = Object.fromEntries(
+  ALL_ABILITIES.filter((ability) => Boolean(ability.summaryPochams)).map(
+    (ability) => [ability.nameKo, ability.summaryPochams as string],
+  ),
+) as Record<string, string>;
+
+function isPochampsAbilityOverrideActive(): boolean {
+  try {
+    const { enabled, hasHydrated } = usePochampsStore.getState();
+    return hasHydrated && enabled;
+  } catch {
+    return false;
+  }
+}
+
 export function getAbilitySummary(
   abilityName: string | null | undefined,
 ): string | null {
   if (!abilityName) return null;
-  return ABILITY_SUMMARY_BY_NAME[abilityName] ?? null;
+  const base = ABILITY_SUMMARY_BY_NAME[abilityName] ?? null;
+  if (!base) return null;
+  if (isPochampsAbilityOverrideActive()) {
+    return ABILITY_POCHAMS_SUMMARY_BY_NAME[abilityName] ?? base;
+  }
+  return base;
 }
 
 export function formatAbilityTooltipText(abilityNames: string[]): string | undefined {

@@ -15,7 +15,7 @@ import {
 
 import s from './noticeModal.module.scss';
 
-const CURRENT_UPDATE_VERSION = '2026-11-29';
+const CURRENT_UPDATE_VERSION = '2026-12-06';
 
 const NoticeModal = () => {
   const storeOpen = useNoticeModalStore((state) => state.isOpen);
@@ -78,20 +78,12 @@ const NoticeModal = () => {
         <h2 className={s.title}>업데이트 안내</h2>
 
         <div className={s.currentSection}>
-          26.11.29
+          26.12.06
           <ul className={s.list}>
             <li className={s.item}>
-              도감 페이지 - 포켓몬 정보보기 팝업
+              포챔스 레귤레이션 M-D 데이터 반영
               <span className={s.subText}>
-                - 종족값의 각 값(hp, 공격, 방어 등)을 선택 시 같은 값을 가진 포켓몬 목록을 보여줍니다. 
-                <br/>
-                (예: 리자몽 -&gt; hp선택(hp78) -&gt; 루차뷸, 리자몽, 모크나이퍼, 블레이범 등 출력)
-                <br />
-                <br/>
-                - 특성 및 기술 선택시 각 페이지에서 검색되지 않고, 포켓몬 목록을 보여줍니다. 
-                <br/>
-                <br />
-                - 포켓몬 목록은 키보드의 q, e와 좌우 화살표 버튼 선택으로 이동할 수 있습니다.
+                - 입국된 포켓몬, 변경 및 추가된 특성, 입국된 도구, 변경된 기술이 반영
               </span>
             </li>
           </ul>
@@ -100,6 +92,23 @@ const NoticeModal = () => {
         <details className={s.pastDetails}>
           <summary className={s.pastSummary}>지난 업데이트 내역</summary>
           <div className={s.pastBody}>
+            26.11.29
+            <ul className={s.list}>
+              <li className={s.item}>
+                도감 페이지 - 포켓몬 정보보기 팝업
+                <span className={s.subText}>
+                  - 종족값의 각 값(hp, 공격, 방어 등)을 선택 시 같은 값을 가진 포켓몬 목록을 보여줍니다.
+                  <br />
+                  (예: 리자몽 -&gt; hp선택(hp78) -&gt; 루차뷸, 리자몽, 모크나이퍼, 블레이범 등 출력)
+                  <br />
+                  <br />
+                  - 특성 및 기술 선택시 각 페이지에서 검색되지 않고, 포켓몬 목록을 보여줍니다.
+                  <br />
+                  <br />
+                  - 포켓몬 목록은 키보드의 q, e와 좌우 화살표 버튼 선택으로 이동할 수 있습니다.
+                </span>
+              </li>
+            </ul>
             26.10.07
             <ul className={s.list}>
               <li className={s.item}>

@@ -252,7 +252,32 @@ export const POCHAMS_POKEMON_DATA = [
   'Arboliva',
   'Mabosstiff',
   'Baxcalibur',
-  'Baxcalibur-mega'
+  'Baxcalibur-mega',
+  'Grumpig', // 피그킹
+  'Flygon', // 플라이곤
+  'Zangoose', // 쟝고
+  'Seviper', // 세비퍼
+  'Kecleon', // 켈리몬
+  'Regirock', // 레지락
+  'Regice', // 레지아이스
+  'Registeel', // 레지스틸
+  'Latias', // 라티아스
+  'Latios', // 라티오스
+  'Porygon-Z', // 폴리곤Z
+  'Heatran', // 히드런
+  'Regigigas', // 레지기가스
+  'Cryogonal', // 프리지오
+  'Cobalion', // 코바르온
+  'Terrakion', // 테라키온
+  'Virizion', // 비리디온
+  'Regieleki', // 레지에레키
+  'Regidrago', // 레지드래고
+  'Grafaiai', // 태깅구르
+  'Flamigo', // 꼬이밍고
+  'Dondozo', // 어써러셔
+  'Tatsugiri-curly', // 싸리용
+  'Tatsugiri-droopy',
+  'Tatsugiri-stretchy',
 ] as const;
 
 export type PochamsPokemonDataName = (typeof POCHAMS_POKEMON_DATA)[number];

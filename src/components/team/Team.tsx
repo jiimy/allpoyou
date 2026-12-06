@@ -7,7 +7,6 @@ import type { Pokemon } from '@/store/PokemonStore';
 import { PokemonSpriteImage } from '@/components/PokemonSpriteImage';
 import { hasPokemonImage } from '@/utils/pokemonDisplay';
 import { ensureStringArray } from '@/utils/pokemonNormalize';
-import abilitiesData from '@/constants/abilities.json';
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
 import { buildPokemonsFromEditor } from '@/store/pokemonTeamMappers';
 import {
@@ -22,9 +21,13 @@ import {
   type EvStatKey,
   type TeamPokemonEvs,
 } from '@/store/PokemonTeamStore';
+import { usePochampsStore } from '@/store/PochampsStore';
 import type { ItemKr } from '@/types/item';
 import type { MoveDbEntry } from '@/types/move';
-import type { AbilityListItem } from '@/utils/abilitySearch';
+import {
+  getAbilitySummary,
+  type AbilityListItem,
+} from '@/utils/abilitySearch';
 import type {
   ActiveMoveSlot,
   ActiveTypeSlot,
@@ -51,21 +54,9 @@ import Image from 'next/image';
 
 const MOVE_SLOT_PLACEHOLDERS = ['기술1', '기술2', '기술3', '기술4'] as const;
 
-type AbilityEntry = { nameKo: string; summary: string };
-
-const ABILITY_SUMMARY_BY_NAME = Object.values(
-  abilitiesData as Record<string, AbilityEntry>,
-).reduce<Record<string, string>>((acc, entry) => {
-  acc[entry.nameKo] = entry.summary;
-  return acc;
-}, {});
-
 const STAT_LABEL_BY_KEY = BASE_STAT_LABEL;
 
-export function getAbilitySummary(abilityName: string | null): string | null {
-  if (!abilityName) return null;
-  return ABILITY_SUMMARY_BY_NAME[abilityName] ?? null;
-}
+export { getAbilitySummary };
 
 export function getDefaultAbility(pokemon: Pokemon): string | null {
   const ability = ensureStringArray(pokemon.ability);
@@ -322,6 +313,9 @@ const Team: React.FC<TeamProps> = ({
   );
   const [nicknameDraft, setNicknameDraft] = useState('');
   const [evDisplayMode, setEvDisplayMode] = useState<EvDisplayMode>('66');
+  // 포챔스 ON 시 특성 설명 오버라이드 반영용 구독
+  usePochampsStore((state) => state.enabled);
+  usePochampsStore((state) => state.hasHydrated);
 
   const toggleEvDisplayMode = useCallback(() => {
     setEvDisplayMode((prev) => (prev === '66' ? '510' : '66'));
