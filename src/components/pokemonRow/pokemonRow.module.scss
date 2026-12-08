@@ -20,18 +20,33 @@
   background: #eef5ff;
 }
 
-.currentBadge {
+.rowOrigin {
+  border-color: #c9a227;
+  background: #fff8e8;
+  width: fit-content;
+}
+
+.currentBadge,
+.originBadge {
   display: inline-flex;
   align-items: center;
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #2c7de5;
-  color: #fff;
   font-size: 10px;
   font-weight: 700;
   line-height: 1.4;
   vertical-align: middle;
+}
+
+.currentBadge {
+  background: #2c7de5;
+  color: #fff;
+}
+
+.originBadge {
+  background: #c9a227;
+  color: #fff;
 }
 
 .thumb {

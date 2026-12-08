@@ -38,6 +38,7 @@ import {
   BASE_STAT_KEYS,
   BASE_STAT_LABEL,
   BASE_STAT_MAX,
+  BASE_STAT_MIN,
   type BaseStatKey,
 } from '@/utils/pokemonBaseStats';
 import { getPokemonStaticImage } from '@/utils/pokemonDisplay';
@@ -158,12 +159,16 @@ function comparePokemonSort(
 
 function getListFilterTitle(filter: ListFilter): string {
   if (filter.kind === 'stat') {
-    return `${filter.label} ${filter.value}`;
+    return filter.label;
   }
   if (filter.kind === 'ability') {
     return `특성 · ${filter.name}`;
   }
   return `기술 · ${filter.move.koreanName}`;
+}
+
+function isSamePokemon(a: Pokemon, b: Pokemon): boolean {
+  return a.id === b.id || a.name === b.name;
 }
 
 /** 로컬 JSON 누락 시에만 PokeAPI로 보강 */
@@ -212,6 +217,10 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
 
   const [panel, setPanel] = useState<PanelView>('detail');
   const [listFilter, setListFilter] = useState<ListFilter | null>(null);
+  /** 종족값 목록을 연 시점의 포켓몬(비교용 상단 고정) */
+  const [listOriginPokemon, setListOriginPokemon] = useState<Pokemon | null>(
+    null,
+  );
   const [moveLearners, setMoveLearners] = useState<Pokemon[] | null>(null);
   const [moveLearnersLoading, setMoveLearnersLoading] = useState(false);
   const [moveLearnersError, setMoveLearnersError] = useState<string | null>(
@@ -258,6 +267,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
     setMovesError(null);
     setPanel('detail');
     setListFilter(null);
+    setListOriginPokemon(null);
     setMoveLearners(null);
     setMoveLearnersError(null);
   }
@@ -332,13 +342,19 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
     setMovesError(null);
     setPanel('detail');
     setListFilter(null);
+    setListOriginPokemon(null);
     setMoveLearners(null);
     setMoveLearnersError(null);
   }, []);
 
   const openList = useCallback(
-    (filter: ListFilter) => {
+    (filter: ListFilter, origin: Pokemon | null = null) => {
       setListFilter(filter);
+      setListOriginPokemon(
+        filter.kind === 'stat' && origin
+          ? enrichPokemon(origin, pokemonListRef.current)
+          : null,
+      );
       setPanel('list');
 
       if (filter.kind === 'move') {
@@ -365,15 +381,30 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
 
   const handleStatSelect = useCallback(
     (key: BaseStatKey) => {
-      openList({
-        kind: 'stat',
-        key,
-        value: Number(activePokemon[key]),
-        label: BASE_STAT_LABEL[key],
-      });
+      openList(
+        {
+          kind: 'stat',
+          key,
+          value: Number(activePokemon[key]),
+          label: BASE_STAT_LABEL[key],
+        },
+        activePokemon,
+      );
     },
     [activePokemon, openList],
   );
+
+  const handleStatFilterValueChange = useCallback((delta: number) => {
+    setListFilter((prev) => {
+      if (!prev || prev.kind !== 'stat') return prev;
+      const nextValue = Math.min(
+        BASE_STAT_MAX,
+        Math.max(BASE_STAT_MIN, prev.value + delta),
+      );
+      if (nextValue === prev.value) return prev;
+      return { ...prev, value: nextValue };
+    });
+  }, []);
 
   const handleAbilitySelect = useCallback(
     (name: string) => {
@@ -413,6 +444,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
     setMovesError(null);
     setPanel('detail');
     setListFilter(null);
+    setListOriginPokemon(null);
     setMoveLearners(null);
     setMoveLearnersError(null);
   }, [initialPokemon]);
@@ -547,15 +579,24 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
       list = moveLearners ?? [];
     }
 
-    return applyPokemonListFilters(list, {
+    const sorted = applyPokemonListFilters(list, {
       excludeMega,
       excludeGmax,
       finalEvolutionOnly,
     }).sort((a, b) =>
       comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
+
+    if (listFilter.kind !== 'stat' || !listOriginPokemon) {
+      return sorted;
+    }
+
+    const origin = enrichPokemon(listOriginPokemon, pokemonList);
+    const rest = sorted.filter((entry) => !isSamePokemon(entry, origin));
+    return [origin, ...rest];
   }, [
     listFilter,
+    listOriginPokemon,
     pokemonList,
     moveLearners,
     excludeMega,
@@ -564,6 +605,18 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
     pokemonSortKey,
     pokemonSortDirs,
   ]);
+
+  const matchedCount = useMemo(() => {
+    if (!listFilter) return 0;
+    if (listFilter.kind !== 'stat' || !listOriginPokemon) {
+      return matchedPokemon.length;
+    }
+    return matchedPokemon.filter(
+      (entry) =>
+        !isSamePokemon(entry, listOriginPokemon) ||
+        Number(entry[listFilter.key]) === listFilter.value,
+    ).length;
+  }, [listFilter, listOriginPokemon, matchedPokemon]);
 
   const handlePokemonSortClick = useCallback((key: PokemonSortKey) => {
     if (pokemonSortKey === key) {
@@ -1097,10 +1150,33 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
               <div className={s.listContent}>
                 <h2 className={s.listTitle}>
                   {listFilter ? getListFilterTitle(listFilter) : '포켓몬 목록'}
+                  {listFilter?.kind === 'stat' ? (
+                    <span className={s.statValueControl}>
+                      <button
+                        type="button"
+                        className={s.statValueBtn}
+                        onClick={() => handleStatFilterValueChange(-1)}
+                        disabled={listFilter.value <= BASE_STAT_MIN}
+                        aria-label={`${listFilter.label} 1 감소`}
+                      >
+                        −
+                      </button>
+                      <span className={s.statValue}>{listFilter.value}</span>
+                      <button
+                        type="button"
+                        className={s.statValueBtn}
+                        onClick={() => handleStatFilterValueChange(1)}
+                        disabled={listFilter.value >= BASE_STAT_MAX}
+                        aria-label={`${listFilter.label} 1 증가`}
+                      >
+                        +
+                      </button>
+                    </span>
+                  ) : null}
                   <span className={s.listCount}>
                     {listFilter?.kind === 'move' && moveLearnersLoading
                       ? '불러오는 중…'
-                      : `${matchedPokemon.length}마리`}
+                      : `${matchedCount}마리`}
                   </span>
                 </h2>
                 <div className={s.listControls}>
@@ -1146,6 +1222,59 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
                     <p className={s.emptyError}>{moveLearnersError}</p>
                   ) : matchedPokemon.length === 0 ? (
                     <p className={s.empty}>해당 조건의 포켓몬이 없습니다.</p>
+                  ) : listFilter?.kind === 'stat' && listOriginPokemon ? (
+                    <>
+                      <p className={s.listSectionLabel}>
+                        현재 포켓몬 - {listFilter.label}{' '}
+                        {Number(listOriginPokemon[listFilter.key])}
+                      </p>
+                      {matchedPokemon
+                        .filter((entry) => isSamePokemon(entry, listOriginPokemon))
+                        .map((entry) => (
+                          <PokemonRow
+                            key={`origin-${entry.id}`}
+                            pokemon={entry}
+                            isCurrent={
+                              entry.id === activePokemon.id ||
+                              entry.name === activePokemon.name
+                            }
+                            isOrigin
+                            onViewInfo={handleViewInfoFromList}
+                            onAddToTeam={handleListAddToTeam}
+                          />
+                        ))}
+                      <div className={s.listSectionDivider} role="separator">
+                        <span className={s.listSectionDividerLine} aria-hidden />
+                        <span className={s.listSectionDividerText}>
+                          {listFilter.label} {listFilter.value} 포켓몬 목록
+                        </span>
+                        <span className={s.listSectionDividerLine} aria-hidden />
+                      </div>
+                      {matchedPokemon.filter(
+                        (entry) => !isSamePokemon(entry, listOriginPokemon),
+                      ).length === 0 ? (
+                        <p className={s.emptyInline}>
+                          해당 종족값의 포켓몬이 없습니다.
+                        </p>
+                      ) : (
+                        matchedPokemon
+                          .filter(
+                            (entry) => !isSamePokemon(entry, listOriginPokemon),
+                          )
+                          .map((entry) => (
+                            <PokemonRow
+                              key={entry.id}
+                              pokemon={entry}
+                              isCurrent={
+                                entry.id === activePokemon.id ||
+                                entry.name === activePokemon.name
+                              }
+                              onViewInfo={handleViewInfoFromList}
+                              onAddToTeam={handleListAddToTeam}
+                            />
+                          ))
+                      )}
+                    </>
                   ) : (
                     matchedPokemon.map((entry) => (
                       <PokemonRow

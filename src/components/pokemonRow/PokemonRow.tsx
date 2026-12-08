@@ -16,6 +16,9 @@ type PokemonRowProps = {
   onAddToTeam: (pokemon: Pokemon) => void;
   /** SelectPokeModal 목록에서만 사용 */
   isCurrent?: boolean;
+  /** 종족값 비교용 기준 포켓몬(목록 상단 고정) */
+  isOrigin?: boolean;
+  className?: string;
 };
 
 function PokemonRow({
@@ -23,6 +26,8 @@ function PokemonRow({
   onViewInfo,
   onAddToTeam,
   isCurrent = false,
+  isOrigin = false,
+  className,
 }: PokemonRowProps) {
   const [imageError, setImageError] = useState(false);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
@@ -41,7 +46,7 @@ function PokemonRow({
   return (
     <div
       ref={rowRef}
-      className={`${s.row} ${isCurrent ? s.rowCurrent : ''} pokemonTooltipHost${tooltipDismissed ? ' tooltipDismissed' : ''}`}
+      className={`${s.row} ${isCurrent ? s.rowCurrent : ''} ${isOrigin ? s.rowOrigin : ''}${className ? ` ${className}` : ''} pokemonTooltipHost${tooltipDismissed ? ' tooltipDismissed' : ''}`}
       tabIndex={0}
       onMouseLeave={() => setTooltipDismissed(false)}
     >
@@ -75,6 +80,7 @@ function PokemonRow({
         <span className={s.name}>
           <span className={s.number}>#{pokemon.number}</span>
           {pokemon.nameKo}
+          {isOrigin ? <span className={s.originBadge}>기준</span> : null}
           {isCurrent ? <span className={s.currentBadge}>현재</span> : null}
         </span>
         <div className={s.types}>
