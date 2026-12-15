@@ -1,55 +1,33 @@
-import { type NextRequest } from 'next/server';
+import { handleSchedule } from '@vercel/schedules';
 
 import { sendEmail } from '@/utils/sendemail';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-function authorize(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return process.env.NODE_ENV === 'development';
-  }
-
-  const auth = request.headers.get('authorization');
-  if (auth === `Bearer ${secret}`) return true;
-  if (request.headers.get('x-vercel-cron') === '1') return true;
-  return false;
-}
-
 /**
- * GET /api/cron/send-email
+ * POST — Vercel Schedules (`@vercel/schedules`) 전용 핸들러.
+ * schedule/v1beta 트리거로 private 함수가 되며, 스케줄러만 호출할 수 있습니다.
  *
- * 정해진 스케줄(vercel.json crons)로 호출되는 이메일 발송 엔드포인트.
- * 로컬 테스트:
- *   curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/send-email
+ * 로컬 즉시 실행:
+ *   vercel schedules invoke send-email --local
  */
-export async function GET(request: NextRequest) {
-  if (!authorize(request)) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+export const POST = handleSchedule(async (metadata) => {
+  const scheduledAt = metadata.scheduledAt;
+  const kst = scheduledAt.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
 
-  const now = new Date();
-  const kst = now.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
+  console.log(
+    `[schedule/send-email] ${metadata.name} run ${metadata.executionId} scheduledAt=${scheduledAt.toISOString()}`,
+  );
 
-  try {
-    const info = await sendEmail({
-      subject: `[allpoyou] 스케줄 메일 ${kst}`,
-      text: `스케줄 발송 테스트입니다.\n시각(KST): ${kst}\nUTC: ${now.toISOString()}`,
-    });
+  const info = await sendEmail({
+    subject: `[allpoyou] 스케줄 메일 ${kst}`,
+    text: `스케줄 발송입니다.\n시각(KST): ${kst}\nUTC: ${scheduledAt.toISOString()}\nexpression: ${metadata.expression}`,
+  });
 
-    return Response.json({
-      ok: true,
-      message: '이메일 발송 완료',
-      messageId: info.messageId,
-      accepted: info.accepted,
-      rejected: info.rejected,
-      at: now.toISOString(),
-    });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : '이메일 발송에 실패했습니다.';
-    console.error('[cron/send-email]', message);
-    return Response.json({ ok: false, error: message }, { status: 500 });
-  }
-}
+  console.log('[schedule/send-email] sent', {
+    messageId: info.messageId,
+    accepted: info.accepted,
+    rejected: info.rejected,
+  });
+});

@@ -1,4 +1,5 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     {
       "path": "/api/cron/pokemon-prefetch",
@@ -7,10 +8,18 @@
     {
       "path": "/api/cron/battle-prefetch",
       "schedule": "0 17 * * *"
-    },
-    {
-      "path": "/api/cron/send-email",
-      "schedule": "0 11,23 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/cron/send-email/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "send-email": {
+      "schedule": "0 20 * * *",
+      "timezone": "Asia/Seoul",
+      "function": "api/cron/send-email"
+    }
+  }
 }
