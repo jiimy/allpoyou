@@ -51,7 +51,9 @@ function PokedexPageContent() {
     if (selectedTypes.length === 1) return selectedTypes;
     return getTypeSearchTokens(keyword);
   }, [selectedTypes, keyword]);
-  const typeSlotEnabled = selectedTypes.length === 1;
+  // 검색창 타입 검색(예: 불꽃) 또는 상세검색에서 타입 1개 선택 시 앞/뒷 정렬 가능
+  const typeSlotEnabled =
+    typeSearchTokens != null && typeSearchTokens.length === 1;
 
   useEffect(() => {
     if (!typeSlotEnabled && typeSlotSort != null) {
