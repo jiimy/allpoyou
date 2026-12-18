@@ -37,6 +37,33 @@ export function isGmaxDisplayName(displayName: string): boolean {
   return displayName.startsWith('거다이 ');
 }
 
+export type RegionalFormKey = 'alola' | 'hisui' | 'galar' | 'paldea';
+
+const REGIONAL_FORM_KO_PREFIX: Record<RegionalFormKey, string> = {
+  alola: '알로라 ',
+  hisui: '히스이 ',
+  galar: '가라르 ',
+  paldea: '팔데아 ',
+};
+
+const REGIONAL_FORM_EN_TEST: Record<RegionalFormKey, RegExp> = {
+  alola: /(?:^|-)(?:totem-)?alola(?:-|$)/,
+  hisui: /(?:^|-)hisui(?:-|$)/,
+  galar: /(?:^|-)galar(?:-|$)/,
+  paldea: /(?:^|-)paldea(?:-|$)/,
+};
+
+/** 리전 폼(알로라/히스이/가라르/팔데아) 여부 */
+export function isRegionalForm(
+  pokemon: { name: string; nameKo: string },
+  region: RegionalFormKey,
+): boolean {
+  return (
+    pokemon.nameKo.startsWith(REGIONAL_FORM_KO_PREFIX[region]) ||
+    REGIONAL_FORM_EN_TEST[region].test(pokemon.name)
+  );
+}
+
 const MEGA_NAME_PREFIX = '메가 ';
 const MEGA_XY_SUFFIXES = [' X', ' Y', ' Z'] as const;
 

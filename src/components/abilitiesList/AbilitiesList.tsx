@@ -6,7 +6,11 @@ import { type KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { fetchPokemonList, type Pokemon } from '@/store/PokemonStore';
 import { usePokemonPickStore } from '@/store/PokemonPickStore';
 import { useTeamModalStore } from '@/store/TeamModalStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ALL_ABILITIES,
   filterAbilities,
@@ -138,10 +142,8 @@ export default function AbilitiesList({
     (state) => state.setPendingPokemon,
   );
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
   const pochampsEnabled = usePochampsStore((state) => state.enabled);
   const pochampsHydrated = usePochampsStore((state) => state.hasHydrated);
@@ -183,13 +185,8 @@ export default function AbilitiesList({
   }, []);
 
   const filteredPokemons = useMemo(
-    () =>
-      applyPokemonListFilters(pokemons, {
-        excludeMega,
-        excludeGmax,
-        finalEvolutionOnly,
-      }),
-    [pokemons, excludeMega, excludeGmax, finalEvolutionOnly],
+    () => applyPokemonListFilters(pokemons, listFilters),
+    [pokemons, listFilters],
   );
 
   const filteredAbilities = useMemo(

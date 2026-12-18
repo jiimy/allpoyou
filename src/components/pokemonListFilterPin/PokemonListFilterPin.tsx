@@ -2,8 +2,17 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useShallow } from 'zustand/react/shallow';
 
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  countActivePokemonListFilters,
+  POKEMON_LIST_FILTER_KEYS,
+  POKEMON_LIST_FILTER_LABELS,
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+  type PokemonListFilterKey,
+  type PokemonListFilterMode,
+} from '@/store/PokemonListFilterStore';
 import {
   buildSearchHistoryHref,
   formatSearchHistoryLabel,
@@ -14,24 +23,29 @@ import {
 
 import s from './pokemonListFilterPin.module.scss';
 
+const MODE_OPTIONS: { mode: PokemonListFilterMode; label: string }[] = [
+  { mode: 'include', label: '포함' },
+  { mode: 'exclude', label: '제외' },
+  { mode: 'only', label: '한정' },
+];
+
 export default function PokemonListFilterPin() {
   const router = useRouter();
   const menuOpen = usePokemonListFilterStore((state) => state.menuOpen);
   const setMenuOpen = usePokemonListFilterStore((state) => state.setMenuOpen);
   const toggleMenu = usePokemonListFilterStore((state) => state.toggleMenu);
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const setFilterMode = usePokemonListFilterStore((state) => state.setFilterMode);
+  const includeAllFilters = usePokemonListFilterStore(
+    (state) => state.includeAllFilters,
   );
-  const setExcludeMega = usePokemonListFilterStore(
-    (state) => state.setExcludeMega,
+  const restorePreviousFilters = usePokemonListFilterStore(
+    (state) => state.restorePreviousFilters,
   );
-  const setExcludeGmax = usePokemonListFilterStore(
-    (state) => state.setExcludeGmax,
+  const previousFilters = usePokemonListFilterStore(
+    (state) => state.previousFilters,
   );
-  const setFinalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.setFinalEvolutionOnly,
+  const filters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
   const historyEntries = useSearchHistoryStore((state) => state.entries);
   const clearHistory = useSearchHistoryStore((state) => state.clearEntries);
@@ -60,8 +74,7 @@ export default function PokemonListFilterPin() {
     if (href) router.push(href);
   };
 
-  const activeCount =
-    Number(excludeMega) + Number(excludeGmax) + Number(finalEvolutionOnly);
+  const activeCount = countActivePokemonListFilters(filters);
 
   return (
     <>
@@ -114,34 +127,63 @@ export default function PokemonListFilterPin() {
           </button>
         </div>
         <p className={s.panelHint}>도감·추천 목록 등 전역에 적용됩니다.</p>
-        <div className={s.checkList}>
-          <label className={s.check}>
-            <input
-              type="checkbox"
-              className={s.checkInput}
-              checked={excludeMega}
-              onChange={(e) => setExcludeMega(e.target.checked)}
-            />
-            메가진화제외
-          </label>
-          <label className={s.check}>
-            <input
-              type="checkbox"
-              className={s.checkInput}
-              checked={excludeGmax}
-              onChange={(e) => setExcludeGmax(e.target.checked)}
-            />
-            거다이제외
-          </label>
-          <label className={s.check}>
-            <input
-              type="checkbox"
-              className={s.checkInput}
-              checked={finalEvolutionOnly}
-              onChange={(e) => setFinalEvolutionOnly(e.target.checked)}
-            />
-            최종진화만
-          </label>
+        <div className={s.bulkActions}>
+          <button
+            type="button"
+            className={s.bulkBtnSecondary}
+            onClick={includeAllFilters}
+            disabled={activeCount === 0}
+          >
+            전부포함
+          </button>
+          {previousFilters ? (
+            <button
+              type="button"
+              className={s.bulkBtnSecondary}
+              onClick={restorePreviousFilters}
+            >
+              이전필터
+            </button>
+          ) : null}
+        </div>
+        <div className={s.filterList}>
+          {POKEMON_LIST_FILTER_KEYS.map((key: PokemonListFilterKey) => {
+            const label = POKEMON_LIST_FILTER_LABELS[key];
+            const current = filters[key];
+            return (
+              <fieldset key={key} className={s.filterGroup}>
+                <legend className={s.filterLegend}>{label}</legend>
+                <div
+                  className={s.modeRow}
+                  role="radiogroup"
+                  aria-label={`${label} 필터`}
+                >
+                  {MODE_OPTIONS.map(({ mode, label: modeLabel }) => {
+                    const checked = current === mode;
+                    const inputId = `pokemon-filter-${key}-${mode}`;
+                    return (
+                      <label
+                        key={mode}
+                        className={`${s.modeOption} ${checked ? s.modeOptionActive : ''}`}
+                        htmlFor={inputId}
+                      >
+                        <input
+                          id={inputId}
+                          type="radio"
+                          className={s.modeInput}
+                          name={`pokemon-filter-${key}`}
+                          value={mode}
+                          checked={checked}
+                          onChange={() => setFilterMode(key, mode)}
+                        />
+                        {modeLabel}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
         </div>
 
         <div className={s.historySection}>

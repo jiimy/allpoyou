@@ -80,7 +80,6 @@
   z-index: 32;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   width: min(300px, calc(100vw - 24px));
   height: 100%;
   padding: 20px 18px;
@@ -129,32 +128,120 @@
 }
 
 .panelHint {
-  margin: 0;
+  margin: -2px 0 10px 0;
   font-size: 12px;
   color: #888;
   line-height: 1.4;
 }
 
-.checkList {
+.bulkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.bulkBtn,
+.bulkBtnSecondary {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.bulkBtn {
+  border: 1px solid #2c7de5;
+  background: #eef5ff;
+  color: #1a5bb8;
+
+  &:not(:disabled):hover {
+    background: #dcecff;
+  }
+}
+
+.bulkBtnSecondary {
+  border: 1px solid #ddd;
+  background: #fafafa;
+  color: #444;
+
+  &:hover {
+    border-color: #bbb;
+    background: #f0f0f0;
+  }
+}
+
+.filterList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-.check {
+.filterGroup {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.filterLegend {
+  padding: 0;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #333;
+}
+
+.modeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.modeOption {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid #e4e4e4;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #555;
+  font-size: 12px;
   font-weight: 600;
-  color: #444;
   cursor: pointer;
   user-select: none;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    border-color: #c8d9f5;
+    background: #f3f8ff;
+  }
 }
 
-.checkInput {
-  width: 16px;
-  height: 16px;
+.modeOptionActive {
+  border-color: #2c7de5;
+  background: #eef5ff;
+  color: #1a5bb8;
+}
+
+.modeInput {
+  width: 14px;
+  height: 14px;
+  margin: 0;
   accent-color: #2c7de5;
   cursor: pointer;
 }

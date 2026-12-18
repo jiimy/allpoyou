@@ -27,7 +27,11 @@ import type {
   PokedexStatSortRule,
   PokedexTypeSlotSort,
 } from '@/components/pokedexStatSort/PokedexStatSort';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import { usePokemonFavoriteStore } from '@/store/PokemonFavoriteStore';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import { useUrlQueryParams } from '@/hooks/useUrlQueryParams';
@@ -87,22 +91,27 @@ function compareStatRules(
   return 0;
 }
 
+function dualTypeRank(pokemon: Pokemon): number {
+  return pokemon.types.length >= 2 ? 0 : 1;
+}
+
 function sortPokemonsComposite(
   list: Pokemon[],
   options: {
     typeSlotSort: PokedexTypeSlotSort | null;
     typeSearchTokens: string[] | null;
+    dualTypeFirst: boolean;
     statSorts: PokedexStatSortRule[];
   },
 ): Pokemon[] {
-  const { typeSlotSort, typeSearchTokens, statSorts } = options;
+  const { typeSlotSort, typeSearchTokens, dualTypeFirst, statSorts } = options;
   const hasTypeSlot =
     typeSlotSort != null &&
     typeSearchTokens != null &&
     typeSearchTokens.length > 0;
   const hasStatSort = statSorts.length > 0;
 
-  if (!hasTypeSlot && !hasStatSort) return list;
+  if (!hasTypeSlot && !dualTypeFirst && !hasStatSort) return list;
 
   return list
     .map((pokemon, index) => ({ pokemon, index }))
@@ -112,6 +121,12 @@ function sortPokemonsComposite(
           typeSlotRank(left.pokemon, typeSearchTokens, typeSlotSort) -
           typeSlotRank(right.pokemon, typeSearchTokens, typeSlotSort);
         if (bySlot !== 0) return bySlot;
+      }
+
+      if (dualTypeFirst) {
+        const byDual =
+          dualTypeRank(left.pokemon) - dualTypeRank(right.pokemon);
+        if (byDual !== 0) return byDual;
       }
 
       const byStats = compareStatRules(
@@ -299,6 +314,7 @@ type PokedexListProps = {
   tagSelections?: PokedexTagSelection[];
   statSorts?: PokedexStatSortRule[];
   typeSlotSort?: PokedexTypeSlotSort | null;
+  dualTypeFirst?: boolean;
   typeSearchTokens?: string[] | null;
   selectedTypes?: string[];
   onAvailableTypesChange?: (types: string[]) => void;
@@ -309,6 +325,7 @@ export default function PokedexList({
   tagSelections = [],
   statSorts = [],
   typeSlotSort = null,
+  dualTypeFirst = false,
   typeSearchTokens = null,
   selectedTypes = [],
   onAvailableTypesChange,
@@ -324,10 +341,8 @@ export default function PokedexList({
   const pochampsEnabled = usePochampsStore((state) => state.enabled);
   const pochampsHydrated = usePochampsStore((state) => state.hasHydrated);
   const pochampsActive = pochampsHydrated && pochampsEnabled;
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
   const usesFavoriteTag = tagSelections.some((entry) => entry.tag === '즐겨찾기');
   // 즐겨찾기 탭이 꺼져 있으면 목록이 favorite 변경에 구독하지 않음 (별 아이콘만 카드에서 갱신)
@@ -400,16 +415,14 @@ export default function PokedexList({
           tagSelections,
           favoriteIdSet ? { favoriteIds: favoriteIdSet } : undefined,
         ),
-        { excludeMega, excludeGmax, finalEvolutionOnly },
+        listFilters,
       ),
     [
       sourcePokemons,
       keyword,
       tagSelections,
       favoriteIdSet,
-      excludeMega,
-      excludeGmax,
-      finalEvolutionOnly,
+      listFilters,
     ],
   );
 
@@ -438,6 +451,7 @@ export default function PokedexList({
     return sortPokemonsComposite(typeFiltered, {
       typeSlotSort,
       typeSearchTokens,
+      dualTypeFirst,
       statSorts,
     });
     // sortKeySig로 규칙 변경(3개 이상·방향 토글 포함)을 확실히 구독
@@ -447,6 +461,7 @@ export default function PokedexList({
     sortKeySig,
     statSorts,
     typeSlotSort,
+    dualTypeFirst,
     typeSearchTokens,
   ]);
 
@@ -460,7 +475,7 @@ export default function PokedexList({
   // 즐겨찾기 탭이 켜진 경우에만 favoriteIds를 넣어 목록 리셋
   const favoriteFilterKey = usesFavoriteTag ? favoriteIds.join(',') : '';
   const selectedTypeKey = selectedTypes.join(',');
-  const filterKey = `${keyword}\u0000${tagKey}\u0000${pochampsActive}\u0000${sortKeySig}\u0000${typeSlotSort ?? ''}\u0000${excludeMega}\u0000${excludeGmax}\u0000${finalEvolutionOnly}\u0000${favoriteFilterKey}\u0000${selectedTypeKey}`;
+  const filterKey = `${keyword}\u0000${tagKey}\u0000${pochampsActive}\u0000${sortKeySig}\u0000${typeSlotSort ?? ''}\u0000${dualTypeFirst ? '1' : '0'}\u0000${JSON.stringify(listFilters)}\u0000${favoriteFilterKey}\u0000${selectedTypeKey}`;
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);

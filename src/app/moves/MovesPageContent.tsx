@@ -26,12 +26,13 @@ import { fetchPokemonList, getCachedPokemonList } from '@/store/PokemonStore';
 import { useMovePickStore } from '@/store/MovePickStore';
 import { usePochampsStore } from '@/store/PochampsStore';
 import { useTeamModalStore } from '@/store/TeamModalStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
-import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
 import {
-  isGmaxDisplayName,
-  isMegaDisplayName,
-} from '@/utils/pokemonName';
+  countActivePokemonListFilters,
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
+import { useShallow } from 'zustand/react/shallow';
 import movesData from '../../../public/data/moves-db.json';
 
 import MoveList from './MoveList';
@@ -121,10 +122,8 @@ export default function MovesPageContent() {
   const pochampsEnabled = usePochampsStore((state) => state.enabled);
   const pochampsHydrated = usePochampsStore((state) => state.hasHydrated);
   const pochampsActive = pochampsHydrated && pochampsEnabled;
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
   const [pochampsMoveNames, setPochampsMoveNames] = useState<string[] | null>(
     null,
@@ -780,7 +779,7 @@ export default function MovesPageContent() {
   const learnablePokemonList = useMemo(() => {
     if (!canShowLearnablePanel) return [];
     const raw = learnableCacheEntry?.pokemon ?? [];
-    if (!excludeMega && !excludeGmax && !finalEvolutionOnly) return raw;
+    if (countActivePokemonListFilters(listFilters) === 0) return raw;
 
     // moves API id는 도감번호라 pokemon.csv row id와 다름 → nameKo로 매칭
     const byNameKo = new Map(
@@ -788,30 +787,19 @@ export default function MovesPageContent() {
     );
 
     return raw.filter((learner) => {
-      if (excludeMega && isMegaDisplayName(learner.nameKo)) return false;
-      if (excludeGmax && isGmaxDisplayName(learner.nameKo)) return false;
-
       const full = byNameKo.get(learner.nameKo);
       if (!full) {
-        // grade 정보가 없으면 최종진화 필터는 통과
+        // 카탈로그에 없으면 리전/최종진화 등은 판별 불가 → 통과
         return true;
       }
 
-      return (
-        applyPokemonListFilters([full], {
-          excludeMega,
-          excludeGmax,
-          finalEvolutionOnly,
-        }).length > 0
-      );
+      return applyPokemonListFilters([full], listFilters).length > 0;
     });
   }, [
     canShowLearnablePanel,
     learnableCacheEntry,
     pokemonCatalog,
-    excludeMega,
-    excludeGmax,
-    finalEvolutionOnly,
+    listFilters,
   ]);
   const learnablePokemonLoading =
     canShowLearnablePanel &&

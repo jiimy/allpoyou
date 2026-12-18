@@ -18,7 +18,11 @@ import {
 import { usePokemonPickStore } from '@/store/PokemonPickStore';
 import { useTeamModalStore } from '@/store/TeamModalStore';
 import { useTypeCalcStore } from '@/store/TypeCalcStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import type { ChildrenModalType } from '@/types/modal';
 import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
@@ -106,10 +110,8 @@ const TypeCalcModal = ({
   const [pokemonSortDirs, setPokemonSortDirs] = useState(DEFAULT_POKEMON_SORT_DIRS);
   const setPendingPokemon = usePokemonPickStore((state) => state.setPendingPokemon);
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
 
   useEffect(() => {
@@ -128,16 +130,14 @@ const TypeCalcModal = ({
 
     return applyPokemonListFilters(
       allPokemon.filter((p) => typesKo.every((type) => p.types.includes(type))),
-      { excludeMega, excludeGmax, finalEvolutionOnly },
+      listFilters,
     ).sort((a, b) =>
       comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
   }, [
     allPokemon,
     selected,
-    excludeMega,
-    excludeGmax,
-    finalEvolutionOnly,
+    listFilters,
     pokemonSortKey,
     pokemonSortDirs,
   ]);

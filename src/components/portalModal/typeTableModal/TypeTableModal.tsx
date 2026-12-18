@@ -20,7 +20,11 @@ import {
   fetchPokemonList,
   type Pokemon,
 } from '@/store/PokemonStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import { usePokemonPickStore } from '@/store/PokemonPickStore';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import { useTeamModalStore } from '@/store/TeamModalStore';
@@ -127,10 +131,8 @@ const TypeTableModal = ({
 
   const setPendingPokemon = usePokemonPickStore((state) => state.setPendingPokemon);
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
 
   useEffect(() => {
@@ -224,16 +226,14 @@ const TypeTableModal = ({
           isStrongAgainstWeakness(pokemon.types, weakEn),
         ),
       ),
-      { excludeMega, excludeGmax, finalEvolutionOnly },
+      listFilters,
     ).sort((a, b) =>
       comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
   }, [
     allPokemon,
     selectedWeakTypes,
-    excludeMega,
-    excludeGmax,
-    finalEvolutionOnly,
+    listFilters,
     pokemonSortKey,
     pokemonSortDirs,
   ]);

@@ -44,6 +44,7 @@ function PokedexPageContent() {
   const [typeSlotSort, setTypeSlotSort] = useState<PokedexTypeSlotSort | null>(
     null,
   );
+  const [dualTypeFirst, setDualTypeFirst] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [availableTypes, setAvailableTypes] = useState<string[]>([]);
 
@@ -144,6 +145,10 @@ function PokedexPageContent() {
     setTypeSlotSort(null);
   }, []);
 
+  const handleDualTypeFirstToggle = useCallback(() => {
+    setDualTypeFirst((prev) => !prev);
+  }, []);
+
   const handleTypeToggle = useCallback((type: string) => {
     setSelectedTypes((prev) =>
       prev.includes(type)
@@ -178,6 +183,8 @@ function PokedexPageContent() {
         onTypeSlotSortChange={handleTypeSlotSortChange}
         onTypeSlotReset={handleTypeSlotReset}
         typeSlotEnabled={typeSlotEnabled}
+        dualTypeFirst={dualTypeFirst}
+        onDualTypeFirstToggle={handleDualTypeFirstToggle}
         availableTypes={availableTypes}
         selectedTypes={selectedTypes}
         onTypeToggle={handleTypeToggle}
@@ -192,6 +199,7 @@ function PokedexPageContent() {
             tagSelections={tagSelections}
             statSorts={statSorts}
             typeSlotSort={typeSlotSort}
+            dualTypeFirst={dualTypeFirst}
             typeSearchTokens={typeSearchTokens}
             selectedTypes={selectedTypes}
             onAvailableTypesChange={handleAvailableTypesChange}

@@ -48,7 +48,11 @@ import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
 import { usePokemonPickStore } from '@/store/PokemonPickStore';
 import { usePochampsStore } from '@/store/PochampsStore';
 import { useTeamModalStore } from '@/store/TeamModalStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -245,10 +249,8 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
   const pochampsEnabled = usePochampsStore((state) => state.enabled);
   const pochampsHydrated = usePochampsStore((state) => state.hasHydrated);
   const pochampsActive = pochampsHydrated && pochampsEnabled;
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
 
   const movesPokemonKey = `${activePokemon.id}:${activePokemon.nameKo}:${pochampsActive}`;
@@ -579,11 +581,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
       list = moveLearners ?? [];
     }
 
-    const sorted = applyPokemonListFilters(list, {
-      excludeMega,
-      excludeGmax,
-      finalEvolutionOnly,
-    }).sort((a, b) =>
+    const sorted = applyPokemonListFilters(list, listFilters).sort((a, b) =>
       comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
 
@@ -599,9 +597,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
     listOriginPokemon,
     pokemonList,
     moveLearners,
-    excludeMega,
-    excludeGmax,
-    finalEvolutionOnly,
+    listFilters,
     pokemonSortKey,
     pokemonSortDirs,
   ]);

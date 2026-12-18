@@ -27,7 +27,11 @@ import { useDebouncedTeamDbSync } from '@/hooks/useDebouncedTeamDbSync';
 import { useTeamEditor } from '@/hooks/useTeamEditor';
 import { useLoggedInUserId } from '@/hooks/useLoggedInUserId';
 import { TEAM_SLOT_COUNT } from '@/store/PokemonTeamStore';
-import { usePokemonListFilterStore } from '@/store/PokemonListFilterStore';
+import {
+  pickPokemonListFilterOptions,
+  usePokemonListFilterStore,
+} from '@/store/PokemonListFilterStore';
+import { useShallow } from 'zustand/react/shallow';
 import s from './maekTeam.module.scss';
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
 
@@ -396,10 +400,8 @@ const MakeTeam = () => {
   const [requireTwoRecTypes, setRequireTwoRecTypes] = useState<boolean[]>(() =>
     Array.from({ length: TEAM_SIZE }, () => true),
   );
-  const excludeMega = usePokemonListFilterStore((state) => state.excludeMega);
-  const excludeGmax = usePokemonListFilterStore((state) => state.excludeGmax);
-  const finalEvolutionOnly = usePokemonListFilterStore(
-    (state) => state.finalEvolutionOnly,
+  const listFilters = usePokemonListFilterStore(
+    useShallow(pickPokemonListFilterOptions),
   );
 
   const handleSelectFromRecommendation = (index: number, suggestion: Pokemon) => {
@@ -594,7 +596,7 @@ const MakeTeam = () => {
               }
               return true;
             }),
-            { excludeMega, excludeGmax, finalEvolutionOnly },
+            listFilters,
           );
 
           return (

@@ -32,6 +32,8 @@ type PokedexStatSortProps = {
   onTypeSlotSortChange: (slot: PokedexTypeSlotSort) => void;
   onTypeSlotReset: () => void;
   typeSlotEnabled?: boolean;
+  dualTypeFirst?: boolean;
+  onDualTypeFirstToggle?: () => void;
   availableTypes?: string[];
   selectedTypes?: string[];
   onTypeToggle?: (type: string) => void;
@@ -47,6 +49,8 @@ export default function PokedexStatSort({
   onTypeSlotSortChange,
   onTypeSlotReset,
   typeSlotEnabled = true,
+  dualTypeFirst = false,
+  onDualTypeFirstToggle,
   availableTypes = [],
   selectedTypes = [],
   onTypeToggle,
@@ -127,6 +131,16 @@ export default function PokedexStatSort({
           >
             뒷 타입
           </button>
+          {onDualTypeFirstToggle ? (
+            <button
+              type="button"
+              className={`${s.btn} ${dualTypeFirst ? s.btnActive : ''}`}
+              aria-pressed={dualTypeFirst}
+              onClick={onDualTypeFirstToggle}
+            >
+              2개타입우선
+            </button>
+          ) : null}
           <button
             type="button"
             className={s.resetBtn}
