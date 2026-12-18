@@ -1,5 +1,6 @@
 import { type NextRequest } from 'next/server';
 
+import { RANKINGS_REBUILD_CONCURRENCY } from '@/constants/pochampsPrefetch';
 import {
   loadDailyPositionRankingsWithProgress,
   rebuildDailyPositionRankingsFromApi,
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
 
       const data = await rebuildDailyPositionRankingsFromApi({
         limit: safeLimit,
-        concurrency: 8,
+        concurrency: RANKINGS_REBUILD_CONCURRENCY,
       });
       return Response.json(data, {
         headers: { 'Cache-Control': 'no-store' },

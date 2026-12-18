@@ -11,6 +11,10 @@ import {
 } from '@/utils/battleData';
 import { resolvePokemonNameKo } from '@/utils/battleLocalize';
 import { POCHAMS_POKEMON_DATA } from '@/components/pochamsData/PochamsPokemonData';
+import {
+  RANKINGS_REBUILD_CONCURRENCY,
+  RANKINGS_STORAGE_SCAN_CONCURRENCY,
+} from '@/constants/pochampsPrefetch';
 import { resolvePochampsStorageSlug } from '@/utils/pochampsMoves';
 
 const CHAMPIONS_POKEMON_BASE = 'https://championsbattledata.com/api/pokemon';
@@ -603,6 +607,39 @@ function sortAndSlicePositions(
     .slice(0, limit);
 }
 
+function applyBattleSummaryPositions(
+  displayName: string,
+  slug: string,
+  csv: string,
+  limit: number,
+  doubles: Map<number, PokemonPositionEntry>,
+  singles: Map<number, PokemonPositionEntry>,
+) {
+  const { rows } = csvToRows(csv);
+  for (const row of rows) {
+    if (String(row.category) !== 'battle_summary') continue;
+    const position = Number(row.rank);
+    if (!Number.isFinite(position) || position < 1 || position > limit) continue;
+
+    // 리스트 표기명을 우선 (CSV API 원문명이 Shield Forme 등이어도 목록명 유지)
+    const entry: PokemonPositionEntry = {
+      position,
+      name: displayName,
+      slug,
+      showdownId: String(row.showdown_id || slug),
+      nameKo: undefined,
+    };
+
+    const format = String(row.format);
+    if (format === 'Doubles' && !doubles.has(position)) {
+      doubles.set(position, entry);
+    }
+    if (format === 'Singles' && !singles.has(position)) {
+      singles.set(position, entry);
+    }
+  }
+}
+
 async function collectPositionsFromPokemonCsvs(
   date: string,
   limit: number,
@@ -611,42 +648,43 @@ async function collectPositionsFromPokemonCsvs(
   const doubles = new Map<number, PokemonPositionEntry>();
   const singles = new Map<number, PokemonPositionEntry>();
   const total = POCHAMS_POKEMON_DATA.length;
+  const concurrency = RANKINGS_STORAGE_SCAN_CONCURRENCY;
 
-  for (let index = 0; index < POCHAMS_POKEMON_DATA.length; index += 1) {
-    const displayName = POCHAMS_POKEMON_DATA[index];
-    const slug = normalizePokemonSlug(displayName);
-    const csv = await downloadTodayCsv(buildPokemonMetaStoragePath(slug, date));
-
-    if (index === 0 || (index + 1) % 20 === 0 || index + 1 === total) {
-      await onProgress?.({
-        stage: 'rebuild_scan',
-        message: `저장된 포켓몬 데이터에서 순위 수집 중… (${index + 1}/${total})`,
-        current: index + 1,
-        total,
-      });
+  for (let start = 0; start < total; start += concurrency) {
+    if (doubles.size >= limit && singles.size >= limit) {
+      break;
     }
 
-    if (!csv) continue;
+    const chunk = POCHAMS_POKEMON_DATA.slice(start, start + concurrency);
+    const settled = await Promise.all(
+      chunk.map(async (displayName) => {
+        const slug = normalizePokemonSlug(displayName);
+        const csv = await downloadTodayCsv(
+          buildPokemonMetaStoragePath(slug, date),
+        );
+        return { displayName, slug, csv };
+      }),
+    );
 
-    const { rows } = csvToRows(csv);
-    for (const row of rows) {
-      if (String(row.category) !== 'battle_summary') continue;
-      const position = Number(row.rank);
-      if (!Number.isFinite(position) || position < 1 || position > limit) continue;
-
-      // 리스트 표기명을 우선 (CSV API 원문명이 Shield Forme 등이어도 목록명 유지)
-      const entry: PokemonPositionEntry = {
-        position,
-        name: displayName,
+    for (const { displayName, slug, csv } of settled) {
+      if (!csv) continue;
+      applyBattleSummaryPositions(
+        displayName,
         slug,
-        showdownId: String(row.showdown_id || slug),
-        nameKo: undefined,
-      };
-
-      const format = String(row.format);
-      if (format === 'Doubles' && !doubles.has(position)) doubles.set(position, entry);
-      if (format === 'Singles' && !singles.has(position)) singles.set(position, entry);
+        csv,
+        limit,
+        doubles,
+        singles,
+      );
     }
+
+    const done = Math.min(start + concurrency, total);
+    await onProgress?.({
+      stage: 'rebuild_scan',
+      message: `저장된 포켓몬 데이터에서 순위 수집 중… (${done}/${total})`,
+      current: done,
+      total,
+    });
   }
 
   return {
@@ -769,7 +807,10 @@ export async function rebuildDailyPositionRankingsFromApi(options?: {
   onProgress?: RankingsProgressCallback;
 }): Promise<PokemonPositionRankings> {
   const limit = options?.limit ?? 15;
-  const concurrency = Math.max(1, options?.concurrency ?? 8);
+  const concurrency = Math.max(
+    1,
+    options?.concurrency ?? RANKINGS_REBUILD_CONCURRENCY,
+  );
   const onProgress = options?.onProgress;
   const date = getSeoulDateString();
 
@@ -913,7 +954,7 @@ export async function loadDailyPositionRankingsWithProgress(
     try {
       data = await rebuildDailyPositionRankingsFromApi({
         limit,
-        concurrency: 8,
+        concurrency: RANKINGS_REBUILD_CONCURRENCY,
         onProgress,
       });
     } catch (error) {

@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { type NextRequest } from 'next/server';
 
+import { RANKINGS_REBUILD_CONCURRENCY } from '@/constants/pochampsPrefetch';
 import { rebuildDailyPositionRankingsFromApi, rebuildPochampsMovesIndexFromStorage } from '@/utils/pokemonMetaData';
 import {
   POKEMON_META_PREFETCH_BATCH_BUDGET_MS,
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
   try {
     rankings = await rebuildDailyPositionRankingsFromApi({
       limit: 15,
-      concurrency: 8,
+      concurrency: RANKINGS_REBUILD_CONCURRENCY,
     });
   } catch (error) {
     console.error('[pokemon-prefetch] rankings 재생성 실패', error);
