@@ -211,6 +211,12 @@ const TypeTableModal = ({
     );
   }, []);
 
+  const toggleAllWeakTypes = useCallback(() => {
+    setSelectedWeakTypes((prev) =>
+      prev.length > 0 ? [] : weaknessEntries.map((entry) => entry.typeKo),
+    );
+  }, [weaknessEntries]);
+
   const matchedPokemon = useMemo(() => {
     if (selectedWeakTypes.length === 0) return [];
 
@@ -364,6 +370,20 @@ const TypeTableModal = ({
                       </button>
                     );
                   })}
+                  {weaknessEntries.length > 0 ? (
+                    <button
+                      type="button"
+                      className={classNames(s.weakTypeClear, {
+                        [s.weakTypeClearActive]: selectedWeakTypes.length === 0,
+                      })}
+                      aria-pressed={selectedWeakTypes.length === 0}
+                      onClick={toggleAllWeakTypes}
+                    >
+                      {selectedWeakTypes.length === 0
+                        ? '전체 선택'
+                        : '전체 해제'}
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className={s.listControls}>

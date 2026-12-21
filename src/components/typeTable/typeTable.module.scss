@@ -3,6 +3,11 @@
   border: 1px solid #eee;
   border-radius: 6px;
   width: 100%;
+
+  @include media-mo() {
+    /* sticky 왼쪽 열이 tableScroll 기준으로 동작하도록 */
+    overflow: visible;
+  }
 }
 
 .table {
@@ -10,6 +15,14 @@
   border-collapse: collapse;
   font-size: 12px;
   table-layout: fixed;
+
+  @include media-mo() {
+    /* sticky 동작용 — 64 + 6*88 + 2*72 = 736 */
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max(100%, 736px);
+    min-width: 736px;
+  }
 }
 
 .typeCol {
@@ -37,6 +50,14 @@
   font-weight: 600;
   color: #555;
   text-align: left;
+
+  @include media-mo() {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    box-shadow: 2px 0 0 #eee;
+  }
 }
 
 .pokemonHead {
@@ -44,6 +65,12 @@
   font-weight: 600;
   color: #333;
   text-overflow: ellipsis;
+
+  @include media-mo() {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
 }
 
 .summaryHead {
@@ -54,12 +81,25 @@
   white-space: normal;
   line-height: 1.3;
   word-break: keep-all;
+
+  @include media-mo() {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
 }
 
 .typeHead {
   color: #fff;
   font-weight: 600;
   text-align: left;
+
+  @include media-mo() {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    box-shadow: 2px 0 0 rgb(0 0 0 / 12%);
+  }
 }
 
 .weak {
