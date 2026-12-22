@@ -267,6 +267,54 @@
   background: #eef5ff;
 }
 
+.listControlActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.teamTypeToggle,
+.detailToggle {
+  padding: 4px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #555;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #bbb;
+    background: #f5f5f5;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.teamTypeToggleActive,
+.detailToggleActive {
+  border-color: #2c7de5;
+  background: #eef5ff;
+  color: #1a5bb8;
+
+  &:hover:not(:disabled) {
+    border-color: #2c7de5;
+    background: #dcecff;
+    color: #1a5bb8;
+  }
+}
+
 .pokemonList {
   flex: 1;
   min-height: 0;
@@ -356,6 +404,7 @@
 }
 
 .typeBadge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding: 1px 8px;
@@ -363,4 +412,28 @@
   font-size: 11px;
   font-weight: 600;
   color: #fff;
+}
+
+.typeBadgeInTeam {
+  box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 28%);
+
+  &::after {
+    content: '팀';
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    min-width: 14px;
+    height: 12px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: #222;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 12px;
+    text-align: center;
+    letter-spacing: -0.02em;
+    box-shadow: 0 0 0 1px #fff;
+    pointer-events: none;
+  }
 }

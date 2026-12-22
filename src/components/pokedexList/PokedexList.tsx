@@ -23,10 +23,11 @@ import { getPokemonStaticImage } from '@/utils/pokemonDisplay';
 import { applyPokemonListFilters } from '@/utils/pokemonListFilter';
 import SelectPokeModal from '@/components/portalModal/selectPokeModal/SelectPokeModal';
 import PokemonTooltip from '@/components/pokemonTooltip/PokemonTooltip';
-import type {
-  PokedexStatSortRule,
-  PokedexTypeSlotSort,
-} from '@/components/pokedexStatSort/PokedexStatSort';
+import {
+  comparePokemonStatRules,
+  type PokemonStatSortRule as PokedexStatSortRule,
+  type PokemonTypeSlotSort as PokedexTypeSlotSort,
+} from '@/components/pokemonDetailSearch/PokemonDetailSearch';
 import {
   pickPokemonListFilterOptions,
   usePokemonListFilterStore,
@@ -52,43 +53,6 @@ function typeSlotRank(
   return pokemon.types.length > 1 && tokens.includes(pokemon.types[1] ?? '')
     ? 0
     : 1;
-}
-
-function getStatSortValue(
-  pokemon: Pokemon,
-  key: PokedexStatSortRule['key'],
-): number {
-  if (key === 'total') {
-    const stored = Number(pokemon.total);
-    if (Number.isFinite(stored)) return stored;
-    return (
-      Number(pokemon.H) +
-      Number(pokemon.A) +
-      Number(pokemon.B) +
-      Number(pokemon.C) +
-      Number(pokemon.D) +
-      Number(pokemon.S)
-    );
-  }
-  return Number(pokemon[key]);
-}
-
-function compareStatRules(
-  a: Pokemon,
-  b: Pokemon,
-  rules: PokedexStatSortRule[],
-): number {
-  for (const rule of rules) {
-    const av = getStatSortValue(a, rule.key);
-    const bv = getStatSortValue(b, rule.key);
-    if (!Number.isFinite(av) && !Number.isFinite(bv)) continue;
-    if (!Number.isFinite(av)) return 1;
-    if (!Number.isFinite(bv)) return -1;
-    if (av === bv) continue;
-    // asc: 작은 값 먼저 / desc: 큰 값 먼저
-    return rule.direction === 'asc' ? av - bv : bv - av;
-  }
-  return 0;
 }
 
 function dualTypeRank(pokemon: Pokemon): number {
@@ -129,7 +93,7 @@ function sortPokemonsComposite(
         if (byDual !== 0) return byDual;
       }
 
-      const byStats = compareStatRules(
+      const byStats = comparePokemonStatRules(
         left.pokemon,
         right.pokemon,
         statSorts,

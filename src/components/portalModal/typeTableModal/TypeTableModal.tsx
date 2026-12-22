@@ -13,7 +13,16 @@ import TypeTable, {
   type TypeTablePokemon,
 } from '@/components/typeTable/TypeTable';
 import { typeChart, typeTranslation, type Type } from '@/constants/pokemonType';
-import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
+import {
+  ALL_POKEMON_TYPES_KO,
+  TYPE_COLOR,
+} from '@/constants/pokemonTypeColor';
+import PokemonDetailSearch, {
+  ALL_POKEMON_GENERATIONS,
+  comparePokemonStatRules,
+  type PokemonStatSortKey,
+  type PokemonStatSortRule,
+} from '@/components/pokemonDetailSearch/PokemonDetailSearch';
 import { useActiveTeamTypeTablePokemons } from '@/hooks/useActiveTeamTypeTablePokemons';
 import { useModalShortcut } from '@/hooks/useModalShortcut';
 import {
@@ -93,17 +102,21 @@ function comparePokemonSort(
   return a.nameKo.localeCompare(b.nameKo, 'ko');
 }
 
-/** 약점 타입(공격 타입)에 대해 2배 이상 넣는 타입인지 */
-function isStrongAgainstWeakness(
+/** 약점 타입(공격)을 0.5배 이하로 받는지 (저항·무효) */
+function resistsWeaknessAttack(
   pokemonTypesKo: string[],
   weaknessEn: Type,
 ): boolean {
-  for (const typeKo of pokemonTypesKo) {
-    const typeEn = KOREAN_TO_ENGLISH[typeKo];
-    if (!typeEn || !(typeEn in typeChart)) continue;
-    if ((typeChart[weaknessEn][typeEn] ?? 1) >= 2) return true;
-  }
-  return false;
+  const defenderTypes = pokemonTypesKo
+    .map((typeKo) => KOREAN_TO_ENGLISH[typeKo])
+    .filter((typeEn): typeEn is Type => Boolean(typeEn && typeEn in typeChart));
+  if (defenderTypes.length === 0) return false;
+
+  const multiplier = defenderTypes.reduce(
+    (acc, defender) => acc * (typeChart[defender][weaknessEn] ?? 1),
+    1,
+  );
+  return multiplier <= 0.5;
 }
 
 const TypeTableModal = ({
@@ -128,6 +141,11 @@ const TypeTableModal = ({
   const [pokemonSortDirs, setPokemonSortDirs] = useState(
     DEFAULT_POKEMON_SORT_DIRS,
   );
+  const [detailSearchOpen, setDetailSearchOpen] = useState(false);
+  const [excludeTeamTypes, setExcludeTeamTypes] = useState(false);
+  const [statSorts, setStatSorts] = useState<PokemonStatSortRule[]>([]);
+  const [selectedGenerations, setSelectedGenerations] = useState<number[]>([]);
+  const [selectedDetailTypes, setSelectedDetailTypes] = useState<string[]>([]);
 
   const setPendingPokemon = usePokemonPickStore((state) => state.setPendingPokemon);
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
@@ -153,6 +171,15 @@ const TypeTableModal = ({
     () => getTeamDefenseWeaknesses(resolvedPokemons ?? []),
     [resolvedPokemons],
   );
+
+  const teamTypeSet = useMemo(() => {
+    const types = new Set<string>();
+    for (const pokemon of resolvedPokemons ?? []) {
+      if (!pokemon) continue;
+      for (const type of pokemon.types) types.add(type);
+    }
+    return types;
+  }, [resolvedPokemons]);
 
   // 약점 목록이 바뀌면 기본 전체 선택으로 맞춤
   useEffect(() => {
@@ -217,7 +244,7 @@ const TypeTableModal = ({
     );
   }, [weaknessEntries]);
 
-  const matchedPokemon = useMemo(() => {
+  const baseMatchedPokemon = useMemo(() => {
     if (selectedWeakTypes.length === 0) return [];
 
     const selectedEn = selectedWeakTypes
@@ -229,17 +256,85 @@ const TypeTableModal = ({
     return applyPokemonListFilters(
       allPokemon.filter((pokemon) =>
         selectedEn.some((weakEn) =>
-          isStrongAgainstWeakness(pokemon.types, weakEn),
+          resistsWeaknessAttack(pokemon.types, weakEn),
         ),
       ),
       listFilters,
-    ).sort((a, b) =>
-      comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
+  }, [allPokemon, selectedWeakTypes, listFilters]);
+
+  const availableDetailTypes = useMemo(() => {
+    const present = new Set<string>();
+    for (const pokemon of baseMatchedPokemon) {
+      for (const type of pokemon.types) present.add(type);
+    }
+    return ALL_POKEMON_TYPES_KO.filter((type) => present.has(type));
+  }, [baseMatchedPokemon]);
+
+  const availableGenerations = useMemo(() => {
+    const present = new Set<number>();
+    for (const pokemon of baseMatchedPokemon) {
+      if (pokemon.generation > 0) present.add(pokemon.generation);
+    }
+    return ALL_POKEMON_GENERATIONS.filter((gen) => present.has(gen)).map(
+      (gen) => Number(gen),
+    );
+  }, [baseMatchedPokemon]);
+
+  useEffect(() => {
+    setSelectedDetailTypes((prev) => {
+      const next = prev.filter((type) => availableDetailTypes.includes(type));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [availableDetailTypes]);
+
+  useEffect(() => {
+    setSelectedGenerations((prev) => {
+      const next = prev.filter((gen) => availableGenerations.includes(gen));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [availableGenerations]);
+
+  const matchedPokemon = useMemo(() => {
+    let list = baseMatchedPokemon;
+
+    if (excludeTeamTypes && teamTypeSet.size > 0) {
+      list = list.filter(
+        (pokemon) => !pokemon.types.some((type) => teamTypeSet.has(type)),
+      );
+    }
+
+    if (selectedDetailTypes.length > 0) {
+      list = list.filter((pokemon) =>
+        selectedDetailTypes.some((type) => pokemon.types.includes(type)),
+      );
+    }
+
+    if (selectedGenerations.length > 0) {
+      list = list.filter((pokemon) =>
+        selectedGenerations.includes(pokemon.generation),
+      );
+    }
+
+    return [...list].sort((a, b) => {
+      if (statSorts.length > 0) {
+        const byStats = comparePokemonStatRules(a, b, statSorts);
+        if (byStats !== 0) return byStats;
+      }
+      return comparePokemonSort(
+        a,
+        b,
+        pokemonSortKey,
+        pokemonSortDirs[pokemonSortKey],
+      );
+    });
   }, [
-    allPokemon,
-    selectedWeakTypes,
-    listFilters,
+    baseMatchedPokemon,
+    excludeTeamTypes,
+    teamTypeSet,
+    selectedDetailTypes,
+    selectedGenerations,
+    statSorts,
     pokemonSortKey,
     pokemonSortDirs,
   ]);
@@ -257,6 +352,55 @@ const TypeTableModal = ({
     },
     [pokemonSortKey],
   );
+
+  const handleStatSortClick = useCallback((key: PokemonStatSortKey) => {
+    setStatSorts((prev) => {
+      const index = prev.findIndex((rule) => rule.key === key);
+      if (index >= 0) return prev.filter((_, i) => i !== index);
+      return [...prev, { key, direction: 'desc' }];
+    });
+  }, []);
+
+  const handleStatSortDirectionClick = useCallback((key: PokemonStatSortKey) => {
+    setStatSorts((prev) =>
+      prev.map((rule) =>
+        rule.key === key
+          ? {
+              ...rule,
+              direction: rule.direction === 'asc' ? 'desc' : 'asc',
+            }
+          : rule,
+      ),
+    );
+  }, []);
+
+  const handleStatSortReset = useCallback(() => {
+    setStatSorts([]);
+  }, []);
+
+  const handleGenerationToggle = useCallback((generation: number) => {
+    setSelectedGenerations((prev) =>
+      prev.includes(generation)
+        ? prev.filter((entry) => entry !== generation)
+        : [...prev, generation],
+    );
+  }, []);
+
+  const handleGenerationReset = useCallback(() => {
+    setSelectedGenerations([]);
+  }, []);
+
+  const handleDetailTypeToggle = useCallback((type: string) => {
+    setSelectedDetailTypes((prev) =>
+      prev.includes(type)
+        ? prev.filter((entry) => entry !== type)
+        : [...prev, type],
+    );
+  }, []);
+
+  const handleDetailTypeReset = useCallback(() => {
+    setSelectedDetailTypes([]);
+  }, []);
 
   const handleViewInfo = useCallback((pokemon: Pokemon) => {
     setInfoPokemon(pokemon);
@@ -415,18 +559,63 @@ const TypeTableModal = ({
                       );
                     })}
                   </div>
+                  <div className={s.listControlActions}>
+                    <button
+                      type="button"
+                      className={classNames(s.teamTypeToggle, {
+                        [s.teamTypeToggleActive]: excludeTeamTypes,
+                      })}
+                      aria-pressed={excludeTeamTypes}
+                      disabled={teamTypeSet.size === 0}
+                      onClick={() => setExcludeTeamTypes((prev) => !prev)}
+                    >
+                      {excludeTeamTypes ? '팀 타입 포함' : '팀 타입 제외'}
+                    </button>
+                    <button
+                      type="button"
+                      className={classNames(s.detailToggle, {
+                        [s.detailToggleActive]: detailSearchOpen,
+                      })}
+                      aria-expanded={detailSearchOpen}
+                      onClick={() => setDetailSearchOpen((prev) => !prev)}
+                    >
+                      상세검색
+                    </button>
+                  </div>
                 </div>
+
+                {detailSearchOpen ? (
+                  <PokemonDetailSearch
+                    mode="panel"
+                    showStats
+                    showGenerations
+                    showTypes
+                    statSorts={statSorts}
+                    onStatSortClick={handleStatSortClick}
+                    onStatSortDirectionClick={handleStatSortDirectionClick}
+                    onStatSortReset={handleStatSortReset}
+                    availableGenerations={availableGenerations}
+                    selectedGenerations={selectedGenerations}
+                    onGenerationToggle={handleGenerationToggle}
+                    onGenerationReset={handleGenerationReset}
+                    availableTypes={availableDetailTypes}
+                    selectedTypes={selectedDetailTypes}
+                    onTypeToggle={handleDetailTypeToggle}
+                    onTypeFilterReset={handleDetailTypeReset}
+                  />
+                ) : null}
 
                 <div className={s.pokemonList}>
                   {selectedWeakTypes.length === 0 ? (
                     <p className={s.empty}>약점 타입을 하나 이상 선택해 주세요.</p>
                   ) : matchedPokemon.length === 0 ? (
-                    <p className={s.empty}>해당 약점에 강한 포켓몬이 없습니다.</p>
+                    <p className={s.empty}>해당 약점을 보완하는 포켓몬이 없습니다.</p>
                   ) : (
                     matchedPokemon.map((pokemon) => (
                       <PokemonRecommendRow
                         key={pokemon.id}
                         pokemon={pokemon}
+                        teamTypeSet={teamTypeSet}
                         onViewInfo={handleViewInfo}
                         onAddToTeam={handleAddToTeam}
                       />
@@ -465,10 +654,12 @@ const TypeTableModal = ({
 
 function PokemonRecommendRow({
   pokemon,
+  teamTypeSet,
   onViewInfo,
   onAddToTeam,
 }: {
   pokemon: Pokemon;
+  teamTypeSet: Set<string>;
   onViewInfo: (pokemon: Pokemon) => void;
   onAddToTeam: (pokemon: Pokemon) => void;
 }) {
@@ -509,15 +700,21 @@ function PokemonRecommendRow({
           {pokemon.nameKo}
         </span>
         <div className={s.pokemonTypes}>
-          {pokemon.types.map((type) => (
-            <span
-              key={type}
-              className={s.typeBadge}
-              style={{ background: TYPE_COLOR[type] ?? '#999' }}
-            >
-              {type}
-            </span>
-          ))}
+          {pokemon.types.map((type) => {
+            const inTeam = teamTypeSet.has(type);
+            return (
+              <span
+                key={type}
+                className={classNames(s.typeBadge, {
+                  [s.typeBadgeInTeam]: inTeam,
+                })}
+                style={{ background: TYPE_COLOR[type] ?? '#999' }}
+                title={inTeam ? '팀에 이미 있는 타입' : undefined}
+              >
+                {type}
+              </span>
+            );
+          })}
         </div>
       </div>
     </div>

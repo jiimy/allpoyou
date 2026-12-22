@@ -5,11 +5,11 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import StickySearchBar from '@/components/searchBar/StickySearchBar';
 import PokedexList from '@/components/pokedexList/PokedexList';
 import PokedexTagFilter from '@/components/pokedexTagFilter/PokedexTagFilter';
-import PokedexStatSort, {
-  type PokedexStatSortKey,
-  type PokedexStatSortRule,
-  type PokedexTypeSlotSort,
-} from '@/components/pokedexStatSort/PokedexStatSort';
+import PokemonDetailSearch, {
+  type PokemonStatSortKey,
+  type PokemonStatSortRule,
+  type PokemonTypeSlotSort,
+} from '@/components/pokemonDetailSearch/PokemonDetailSearch';
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
 import { useUrlQueryParams } from '@/hooks/useUrlQueryParams';
 import {
@@ -40,8 +40,8 @@ function PokedexPageContent() {
     [searchParams],
   );
   const [isSearchDebouncing, setIsSearchDebouncing] = useState(false);
-  const [statSorts, setStatSorts] = useState<PokedexStatSortRule[]>([]);
-  const [typeSlotSort, setTypeSlotSort] = useState<PokedexTypeSlotSort | null>(
+  const [statSorts, setStatSorts] = useState<PokemonStatSortRule[]>([]);
+  const [typeSlotSort, setTypeSlotSort] = useState<PokemonTypeSlotSort | null>(
     null,
   );
   const [dualTypeFirst, setDualTypeFirst] = useState(false);
@@ -110,7 +110,7 @@ function PokedexPageContent() {
     commitTagSelections([]);
   }, [commitTagSelections]);
 
-  const handleStatSortClick = useCallback((key: PokedexStatSortKey) => {
+  const handleStatSortClick = useCallback((key: PokemonStatSortKey) => {
     setStatSorts((prev) => {
       const index = prev.findIndex((rule) => rule.key === key);
       if (index >= 0) {
@@ -120,7 +120,7 @@ function PokedexPageContent() {
     });
   }, []);
 
-  const handleStatSortDirectionClick = useCallback((key: PokedexStatSortKey) => {
+  const handleStatSortDirectionClick = useCallback((key: PokemonStatSortKey) => {
     setStatSorts((prev) =>
       prev.map((rule) =>
         rule.key === key
@@ -137,7 +137,7 @@ function PokedexPageContent() {
     setStatSorts([]);
   }, []);
 
-  const handleTypeSlotSortChange = useCallback((slot: PokedexTypeSlotSort) => {
+  const handleTypeSlotSortChange = useCallback((slot: PokemonTypeSlotSort) => {
     setTypeSlotSort(slot);
   }, []);
 
@@ -174,11 +174,15 @@ function PokedexPageContent() {
         onCycleTag={handleCycleTag}
         onClear={handleClearTags}
       />
-      <PokedexStatSort
+      <PokemonDetailSearch
+        mode="details"
+        showStats
+        showTypeSlot
+        showTypes
         statSorts={statSorts}
-        onSortClick={handleStatSortClick}
-        onSortDirectionClick={handleStatSortDirectionClick}
-        onReset={handleSortReset}
+        onStatSortClick={handleStatSortClick}
+        onStatSortDirectionClick={handleStatSortDirectionClick}
+        onStatSortReset={handleSortReset}
         typeSlotSort={typeSlotSort}
         onTypeSlotSortChange={handleTypeSlotSortChange}
         onTypeSlotReset={handleTypeSlotReset}

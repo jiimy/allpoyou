@@ -5,6 +5,12 @@ import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import ModalFrame from '@/components/portalModal/ModalFrame';
+import PokemonDetailSearch, {
+  ALL_POKEMON_GENERATIONS,
+  comparePokemonStatRules,
+  type PokemonStatSortKey,
+  type PokemonStatSortRule,
+} from '@/components/pokemonDetailSearch/PokemonDetailSearch';
 import PokemonRow from '@/components/pokemonRow/PokemonRow';
 import TypePicker from '@/components/type/TypePicker';
 import TypeResult from '@/components/type/TypeResult';
@@ -108,6 +114,9 @@ const TypeCalcModal = ({
   const [infoPokemon, setInfoPokemon] = useState<Pokemon | null>(null);
   const [pokemonSortKey, setPokemonSortKey] = useState<PokemonSortKey>('name');
   const [pokemonSortDirs, setPokemonSortDirs] = useState(DEFAULT_POKEMON_SORT_DIRS);
+  const [detailSearchOpen, setDetailSearchOpen] = useState(false);
+  const [statSorts, setStatSorts] = useState<PokemonStatSortRule[]>([]);
+  const [selectedGenerations, setSelectedGenerations] = useState<number[]>([]);
   const setPendingPokemon = usePokemonPickStore((state) => state.setPendingPokemon);
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
   const listFilters = usePokemonListFilterStore(
@@ -124,20 +133,58 @@ const TypeCalcModal = ({
   const eActive = !showPokemon && canGoPokemon;
   const qActive = showPokemon;
 
-  const matchedPokemon = useMemo(() => {
+  const baseMatchedPokemon = useMemo(() => {
     const typesKo = toKoreanTypes(selected);
     if (typesKo.length === 0) return [];
 
     return applyPokemonListFilters(
       allPokemon.filter((p) => typesKo.every((type) => p.types.includes(type))),
       listFilters,
-    ).sort((a, b) =>
-      comparePokemonSort(a, b, pokemonSortKey, pokemonSortDirs[pokemonSortKey]),
     );
+  }, [allPokemon, selected, listFilters]);
+
+  const availableGenerations = useMemo(() => {
+    const present = new Set<number>();
+    for (const pokemon of baseMatchedPokemon) {
+      if (pokemon.generation > 0) present.add(pokemon.generation);
+    }
+    return ALL_POKEMON_GENERATIONS.filter((gen) => present.has(gen)).map(
+      (gen) => Number(gen),
+    );
+  }, [baseMatchedPokemon]);
+
+  useEffect(() => {
+    setSelectedGenerations((prev) => {
+      const next = prev.filter((gen) => availableGenerations.includes(gen));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [availableGenerations]);
+
+  const matchedPokemon = useMemo(() => {
+    let list = baseMatchedPokemon;
+
+    if (selectedGenerations.length > 0) {
+      list = list.filter((pokemon) =>
+        selectedGenerations.includes(pokemon.generation),
+      );
+    }
+
+    return [...list].sort((a, b) => {
+      if (statSorts.length > 0) {
+        const byStats = comparePokemonStatRules(a, b, statSorts);
+        if (byStats !== 0) return byStats;
+      }
+      return comparePokemonSort(
+        a,
+        b,
+        pokemonSortKey,
+        pokemonSortDirs[pokemonSortKey],
+      );
+    });
   }, [
-    allPokemon,
-    selected,
-    listFilters,
+    baseMatchedPokemon,
+    selectedGenerations,
+    statSorts,
     pokemonSortKey,
     pokemonSortDirs,
   ]);
@@ -152,6 +199,43 @@ const TypeCalcModal = ({
     }
     setPokemonSortKey(key);
   }, [pokemonSortKey]);
+
+  const handleStatSortClick = useCallback((key: PokemonStatSortKey) => {
+    setStatSorts((prev) => {
+      const index = prev.findIndex((rule) => rule.key === key);
+      if (index >= 0) return prev.filter((_, i) => i !== index);
+      return [...prev, { key, direction: 'desc' }];
+    });
+  }, []);
+
+  const handleStatSortDirectionClick = useCallback((key: PokemonStatSortKey) => {
+    setStatSorts((prev) =>
+      prev.map((rule) =>
+        rule.key === key
+          ? {
+              ...rule,
+              direction: rule.direction === 'asc' ? 'desc' : 'asc',
+            }
+          : rule,
+      ),
+    );
+  }, []);
+
+  const handleStatSortReset = useCallback(() => {
+    setStatSorts([]);
+  }, []);
+
+  const handleGenerationToggle = useCallback((generation: number) => {
+    setSelectedGenerations((prev) =>
+      prev.includes(generation)
+        ? prev.filter((entry) => entry !== generation)
+        : [...prev, generation],
+    );
+  }, []);
+
+  const handleGenerationReset = useCallback(() => {
+    setSelectedGenerations([]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -336,7 +420,32 @@ const TypeCalcModal = ({
                     );
                   })}
                 </div>
+                <button
+                  type="button"
+                  className={classNames(s.detailToggle, {
+                    [s.detailToggleActive]: detailSearchOpen,
+                  })}
+                  aria-expanded={detailSearchOpen}
+                  onClick={() => setDetailSearchOpen((prev) => !prev)}
+                >
+                  상세검색
+                </button>
               </div>
+              {detailSearchOpen ? (
+                <PokemonDetailSearch
+                  mode="panel"
+                  showStats
+                  showGenerations
+                  statSorts={statSorts}
+                  onStatSortClick={handleStatSortClick}
+                  onStatSortDirectionClick={handleStatSortDirectionClick}
+                  onStatSortReset={handleStatSortReset}
+                  availableGenerations={availableGenerations}
+                  selectedGenerations={selectedGenerations}
+                  onGenerationToggle={handleGenerationToggle}
+                  onGenerationReset={handleGenerationReset}
+                />
+              ) : null}
               <div className={s.pokemonList}>
                 {matchedPokemon.length === 0 ? (
                   <p className={s.empty}>해당 타입의 포켓몬이 없습니다.</p>
