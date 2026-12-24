@@ -14,7 +14,11 @@ import PokemonDetailSearch, {
 import PokemonRow from '@/components/pokemonRow/PokemonRow';
 import TypePicker from '@/components/type/TypePicker';
 import TypeResult from '@/components/type/TypeResult';
-import { typeTranslation } from '@/constants/pokemonType';
+import {
+  typeChart,
+  typeTranslation,
+  type Type,
+} from '@/constants/pokemonType';
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
 import { useModalShortcut } from '@/hooks/useModalShortcut';
 import {
@@ -47,6 +51,44 @@ function toKoreanTypes(selected: string[]): string[] {
     .filter(Boolean)
     .map((type) => typeTranslation[type] ?? type)
     .filter((type) => type in TYPE_COLOR);
+}
+
+const KOREAN_TO_ENGLISH: Record<string, Type> = Object.fromEntries(
+  Object.entries(typeTranslation).map(([en, ko]) => [ko, en as Type]),
+);
+
+/** 선택 타입(공격)을 0.5배 이하로 받는지 */
+function resistsAttackTypes(
+  pokemonTypesKo: string[],
+  attackTypesEn: Type[],
+): boolean {
+  if (attackTypesEn.length === 0) return false;
+
+  const defenderTypes = pokemonTypesKo
+    .map((typeKo) => KOREAN_TO_ENGLISH[typeKo])
+    .filter((typeEn): typeEn is Type => Boolean(typeEn && typeEn in typeChart));
+  if (defenderTypes.length === 0) return false;
+
+  return attackTypesEn.every((attackEn) => {
+    const multiplier = defenderTypes.reduce(
+      (acc, defender) => acc * (typeChart[defender][attackEn] ?? 1),
+      1,
+    );
+    return multiplier <= 0.5;
+  });
+}
+
+/** 방어 타입이 0.5배 이하로 받는 공격 타입들 (땅 → 독·바위·전기) */
+function getResistedAttackTypes(defenderTypesEn: Type[]): Type[] {
+  if (defenderTypesEn.length === 0) return [];
+
+  return (Object.keys(typeChart) as Type[]).filter((attackEn) => {
+    const multiplier = defenderTypesEn.reduce(
+      (acc, defender) => acc * (typeChart[defender][attackEn] ?? 1),
+      1,
+    );
+    return multiplier <= 0.5;
+  });
 }
 
 /** 타입 계산기 모달 열기/닫기 단축키 */
@@ -133,25 +175,79 @@ const TypeCalcModal = ({
   const eActive = !showPokemon && canGoPokemon;
   const qActive = showPokemon;
 
+  const selectedTypesKo = useMemo(() => toKoreanTypes(selected), [selected]);
+  const selectedTypesEn = useMemo(
+    () =>
+      selected
+        .filter(Boolean)
+        .filter((type): type is Type => type in typeChart),
+    [selected],
+  );
+
   const baseMatchedPokemon = useMemo(() => {
-    const typesKo = toKoreanTypes(selected);
-    if (typesKo.length === 0) return [];
+    if (selectedTypesKo.length === 0) return [];
 
     return applyPokemonListFilters(
-      allPokemon.filter((p) => typesKo.every((type) => p.types.includes(type))),
+      allPokemon.filter((p) =>
+        selectedTypesKo.every((type) => p.types.includes(type)),
+      ),
       listFilters,
     );
-  }, [allPokemon, selected, listFilters]);
+  }, [allPokemon, selectedTypesKo, listFilters]);
+
+  /**
+   * 하단 목록
+   * - 공격: 선택 타입 공격을 0.5↓로 받는 포켓몬 (얼음 → 불꽃·물·얼음·강철)
+   * - 방어: 선택 타입이 0.5↓로 받는 공격 타입의 포켓몬 (땅 → 독·바위·전기)
+   */
+  const baseResistPokemon = useMemo(() => {
+    if (selectedTypesEn.length === 0) return [];
+
+    const matchedIds = new Set(baseMatchedPokemon.map((p) => p.id));
+
+    if (mode === 'attack') {
+      return applyPokemonListFilters(
+        allPokemon.filter((pokemon) => {
+          if (matchedIds.has(pokemon.id)) return false;
+          return resistsAttackTypes(pokemon.types, selectedTypesEn);
+        }),
+        listFilters,
+      );
+    }
+
+    const resistedAttackTypes = getResistedAttackTypes(selectedTypesEn);
+    if (resistedAttackTypes.length === 0) return [];
+
+    const resistedTypesKo = new Set(
+      resistedAttackTypes
+        .map((typeEn) => typeTranslation[typeEn])
+        .filter(Boolean),
+    );
+
+    return applyPokemonListFilters(
+      allPokemon.filter((pokemon) => {
+        if (matchedIds.has(pokemon.id)) return false;
+        return pokemon.types.some((type) => resistedTypesKo.has(type));
+      }),
+      listFilters,
+    );
+  }, [
+    allPokemon,
+    selectedTypesEn,
+    mode,
+    baseMatchedPokemon,
+    listFilters,
+  ]);
 
   const availableGenerations = useMemo(() => {
     const present = new Set<number>();
-    for (const pokemon of baseMatchedPokemon) {
+    for (const pokemon of [...baseMatchedPokemon, ...baseResistPokemon]) {
       if (pokemon.generation > 0) present.add(pokemon.generation);
     }
     return ALL_POKEMON_GENERATIONS.filter((gen) => present.has(gen)).map(
       (gen) => Number(gen),
     );
-  }, [baseMatchedPokemon]);
+  }, [baseMatchedPokemon, baseResistPokemon]);
 
   useEffect(() => {
     setSelectedGenerations((prev) => {
@@ -160,34 +256,63 @@ const TypeCalcModal = ({
     });
   }, [availableGenerations]);
 
-  const matchedPokemon = useMemo(() => {
-    let list = baseMatchedPokemon;
+  const sortPokemonList = useCallback(
+    (list: Pokemon[]) => {
+      let next = list;
+      if (selectedGenerations.length > 0) {
+        next = next.filter((pokemon) =>
+          selectedGenerations.includes(pokemon.generation),
+        );
+      }
+      return [...next].sort((a, b) => {
+        if (statSorts.length > 0) {
+          const byStats = comparePokemonStatRules(a, b, statSorts);
+          if (byStats !== 0) return byStats;
+        }
+        return comparePokemonSort(
+          a,
+          b,
+          pokemonSortKey,
+          pokemonSortDirs[pokemonSortKey],
+        );
+      });
+    },
+    [selectedGenerations, statSorts, pokemonSortKey, pokemonSortDirs],
+  );
 
-    if (selectedGenerations.length > 0) {
-      list = list.filter((pokemon) =>
-        selectedGenerations.includes(pokemon.generation),
-      );
+  const matchedPokemon = useMemo(
+    () => sortPokemonList(baseMatchedPokemon),
+    [baseMatchedPokemon, sortPokemonList],
+  );
+
+  const resistPokemon = useMemo(
+    () => sortPokemonList(baseResistPokemon),
+    [baseResistPokemon, sortPokemonList],
+  );
+
+  /** 구분선 아래 대상 타입 라벨 (방어: 땅 → 독·바위·전기) */
+  const resistTypesLabel = useMemo(() => {
+    if (selectedTypesEn.length === 0) return '';
+
+    if (mode === 'defense') {
+      return getResistedAttackTypes(selectedTypesEn)
+        .map((typeEn) => typeTranslation[typeEn])
+        .filter(Boolean)
+        .join(' · ');
     }
 
-    return [...list].sort((a, b) => {
-      if (statSorts.length > 0) {
-        const byStats = comparePokemonStatRules(a, b, statSorts);
-        if (byStats !== 0) return byStats;
-      }
-      return comparePokemonSort(
-        a,
-        b,
-        pokemonSortKey,
-        pokemonSortDirs[pokemonSortKey],
-      );
-    });
-  }, [
-    baseMatchedPokemon,
-    selectedGenerations,
-    statSorts,
-    pokemonSortKey,
-    pokemonSortDirs,
-  ]);
+    // 공격: 선택 공격을 0.5↓로 받는 방어 타입
+    return (Object.keys(typeChart) as Type[])
+      .filter((defenderEn) =>
+        selectedTypesEn.every((attackEn) => {
+          const multiplier = typeChart[defenderEn][attackEn] ?? 1;
+          return multiplier <= 0.5;
+        }),
+      )
+      .map((typeEn) => typeTranslation[typeEn])
+      .filter(Boolean)
+      .join(' · ');
+  }, [mode, selectedTypesEn]);
 
   const handlePokemonSortClick = useCallback((key: PokemonSortKey) => {
     if (pokemonSortKey === key) {
@@ -388,7 +513,10 @@ const TypeCalcModal = ({
               <h2 className={s.title}>
                 추천 포켓몬
                 <span className={s.count}>
-                  {matchedPokemon.length}마리 · {toKoreanTypes(selected).join(' / ')}
+                    선택한 타입 {selectedTypesKo.length > 0
+                      ? ` · ${selectedTypesKo.join(' / ')}`
+                      : ''} {matchedPokemon.length} 마리 / 0.5↓ 받는 타입 {resistPokemon.length} 마리
+                  
                 </span>
               </h2>
               <div className={s.listControls}>
@@ -446,19 +574,54 @@ const TypeCalcModal = ({
                   onGenerationReset={handleGenerationReset}
                 />
               ) : null}
-              <div className={s.pokemonList}>
-                {matchedPokemon.length === 0 ? (
-                  <p className={s.empty}>해당 타입의 포켓몬이 없습니다.</p>
-                ) : (
-                  matchedPokemon.map((pokemon) => (
-                    <PokemonRow
-                      key={pokemon.id}
-                      pokemon={pokemon}
-                      onViewInfo={handleViewInfo}
-                      onAddToTeam={handleAddToTeam}
-                    />
-                  ))
-                )}
+              <div className={s.pokemonListSplit}>
+                <div className={s.pokemonListHalf} aria-label="선택한 타입 포켓몬">
+                  <p className={s.listSectionLabel}>선택 타입</p>
+                  <div className={s.pokemonList}>
+                    {matchedPokemon.length === 0 ? (
+                      <p className={s.empty}>해당 타입의 포켓몬이 없습니다.</p>
+                    ) : (
+                      matchedPokemon.map((pokemon) => (
+                        <PokemonRow
+                          key={`match-${pokemon.id}`}
+                          pokemon={pokemon}
+                          onViewInfo={handleViewInfo}
+                          onAddToTeam={handleAddToTeam}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className={s.listDivider} role="separator">
+                  <span className={s.listDividerLabel}>
+                    0.5 배 이하로 받는 타입
+                    {resistTypesLabel ? ` · ${resistTypesLabel}` : ''}
+                  </span>
+                </div>
+
+                <div
+                  className={s.pokemonListHalf}
+                  aria-label="0.5배 이하 타입 포켓몬"
+                >
+                  {/* {resistTypesLabel ? (
+                    <p className={s.listSectionLabel}>{resistTypesLabel}</p>
+                  ) : null} */}
+                  <div className={s.pokemonList}>
+                    {resistPokemon.length === 0 ? (
+                      <p className={s.empty}>해당하는 포켓몬이 없습니다.</p>
+                    ) : (
+                      resistPokemon.map((pokemon) => (
+                        <PokemonRow
+                          key={`resist-${pokemon.id}`}
+                          pokemon={pokemon}
+                          onViewInfo={handleViewInfo}
+                          onAddToTeam={handleAddToTeam}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

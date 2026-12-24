@@ -311,6 +311,54 @@
   grid-template-columns: repeat(3, 1fr);
 }
 
+.pokemonListSplit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.pokemonListHalf {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.listSectionLabel {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+}
+
+.listDivider {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: #888;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e0e0e0;
+  }
+}
+
+.listDividerLabel {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .pokemonList {
   flex: 1;
   min-height: 0;
