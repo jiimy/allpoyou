@@ -1,1 +1,40 @@
+// ---------------------------------------------------------------------------
+// Base
+// ---------------------------------------------------------------------------
 $main-color: #eee;
+
+// ---------------------------------------------------------------------------
+// Light (globals.css · 컴포넌트 라이트 기본값)
+// ---------------------------------------------------------------------------
+$color-subBody: #555;
+$color-main: #000;
+$color-subBg: #f0f4ff;
+$color-hidden: #9a5b00;
+$color-hiddenBg: #ffefd6;
+// ---------------------------------------------------------------------------
+// Dark (prefers-color-scheme: dark · 기존 컴포넌트 다크 팔레트)
+// slate 계열: surface / border / muted
+// ---------------------------------------------------------------------------
+$color-subBody-dark: #bfbfbf;
+$color-main-dark: #fff;
+$color-subBg-dark: #333;
+$color-hidden-dark: #333;
+$color-hiddenBg-dark: #535353;
+
+:root {
+  --color-subBody: #{$color-subBody};
+  --color-main: #{$color-main};
+  --color-subBg: #{$color-subBg};
+  --color-hidden: #{$color-hidden};
+  --color-hiddenBg: #{$color-hiddenBg};
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-subBody: #{$color-subBody-dark};
+    --color-main: #{$color-main-dark};
+    --color-subBg: #{$color-subBg-dark};
+    --color-hidden: #{$color-hidden-dark};
+    --color-hiddenBg: #{$color-hiddenBg-dark};
+  }
+}

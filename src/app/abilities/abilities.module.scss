@@ -86,8 +86,8 @@
 
   &:hover,
   &:focus-within {
-    background: #f0f4ff;
-    color: #2563eb;
+    background: var(--color-subBg);
+    color: var(--color-main);
   }
 }
 
@@ -101,7 +101,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: inherit;
+  color: var(--color-main);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -123,8 +123,9 @@
 
   &:hover,
   &:focus-within {
-    background: #ffefd6;
-    color: #9a5b00;
+    color: var(--color-hidden);
+    background: var(--color-hiddenBg);
+    // color: var(--color-main);
   }
 }
 
