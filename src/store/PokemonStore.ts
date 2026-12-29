@@ -147,6 +147,7 @@ export const POKEDEX_TAGS: string[] = [
   '초전설',
   '준전설',
   '환상',
+  '패러독스',
 ];
 
 export type PokedexTagMode = 'include' | 'exclude';
@@ -179,6 +180,7 @@ export function pokemonMatchesPokedexTag(
   if (tag === '초전설') return pokemon.note.includes('초전설');
   if (tag === '준전설') return pokemon.note.includes('준전설');
   if (tag === '환상') return pokemon.note.includes('환상');
+  if (tag === '패러독스') return pokemon.tag.includes('패러독스');
 
   return false;
 }
@@ -189,7 +191,7 @@ function isGenerationTag(tag: string): boolean {
 
 /** 전설 계열 OR 그룹 (세대 include와 동일하게 서로 OR) */
 function isLegendaryOrTag(tag: string): boolean {
-  return tag === '전설' || tag === '환상';
+  return tag === '전설' || tag === '환상' || tag === '패러독스';
 }
 
 /** 전설 include 아래에서 제외 토글용 하위 태그 */
@@ -268,14 +270,19 @@ export function normalizePokedexTagSelections(
 
 /** 전설 미선택 시 세대와 AND로 좁히는 분류 태그 */
 function isCategoryIncludeTag(tag: string): boolean {
-  return tag === '초전설' || tag === '준전설' || tag === '환상';
+  return (
+    tag === '초전설' ||
+    tag === '준전설' ||
+    tag === '환상' ||
+    tag === '패러독스'
+  );
 }
 
 /**
  * 태그 선택(포함/제외)으로 필터링합니다.
  * - 1~9세대 include끼리: OR
- * - 전설이 켜진 경우: 세대 그룹 AND (전설·환상 OR), 초/준전설은 전설 중 제외
- * - 전설이 꺼진 경우: 세대 그룹 AND (초전설·준전설·환상 OR)
+ * - 전설이 켜진 경우: 세대 그룹 AND (전설·환상·패러독스 OR), 초/준전설은 전설 중 제외
+ * - 전설이 꺼진 경우: 세대 그룹 AND (초전설·준전설·환상·패러독스 OR)
  *   (예: 9세대+환상 → 9세대이면서 환상)
  *   세대만 / 분류만 있으면 해당 그룹만 적용
  * - 즐겨찾기 등 나머지·exclude: AND
@@ -377,9 +384,10 @@ export function filterPokemonByTagSelections(
  * 태그(세대/전설 계열)로 포켓몬 목록을 필터링합니다.
  * - `N세대`: generation === N
  * - `전설`: note에 '전설' 포함 (초전설·준전설 포함)
- * - `전설`+`환상` include: OR (세대와는 AND)
+ * - `전설`+`환상`+`패러독스` include: OR (세대와는 AND)
  * - `N세대`+`환상`: 해당 세대의 환상만
  * - `초전설` / `준전설` / `환상`: 해당 note만
+ * - `패러독스`: tag에 '패러독스' 포함
  */
 export function filterPokemonByTag(list: Pokemon[], tag: string | null): Pokemon[] {
   if (!tag) return list;

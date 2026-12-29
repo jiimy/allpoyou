@@ -142,6 +142,11 @@ function getPokemonClassificationLabel(note: string): string | null {
   return null;
 }
 
+/** tag 기준 패러독스 여부 (예: 패러독스 - 과거) */
+function isParadoxTag(tag: string): boolean {
+  return tag.includes('패러독스');
+}
+
 function comparePokemonSort(
   a: Pokemon,
   b: Pokemon,
@@ -675,6 +680,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
   const regularAbilities = ensureStringArray(activePokemon.ability);
   const hiddenAbilities = ensureStringArray(activePokemon.s_ability);
   const classificationLabel = getPokemonClassificationLabel(activePokemon.note);
+  const showParadoxTag = isParadoxTag(activePokemon.tag);
   const showEvolutionNav =
     prevEvolutionNames.length > 0 || nextEvolutionNames.length > 0;
   const selectedStatKey =
@@ -842,6 +848,11 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
                             }`}
                           >
                             {classificationLabel}
+                          </span>
+                        ) : null}
+                        {showParadoxTag ? (
+                          <span className={`${s.metaTag} ${s.metaTagParadox}`}>
+                            패러독스
                           </span>
                         ) : null}
                       </div>

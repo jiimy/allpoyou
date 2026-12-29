@@ -66,6 +66,7 @@ export default function PokedexTagFilter({
         const showExclude = exclude && !(isSub && bothSubsExcluded);
         const subExcludeUnderLegend = isSub && legendInclude && exclude;
         const showDividerBefore = tag === '전설' || tag === '환상';
+        const isOrCategory = tag === '전설' || tag === '환상' || tag === '패러독스';
         const showExcludeLabel = exclude && !(isSub && bothSubsExcluded);
 
         return (
@@ -81,7 +82,7 @@ export default function PokedexTagFilter({
               aria-pressed={showActive || showExclude}
               aria-label={
                 include
-                  ? isGen || tag === '전설' || tag === '환상'
+                  ? isGen || isOrCategory
                     ? `${tag} 포함 (다시 누르면 제외)`
                     : `${tag}만 보기 (다시 누르면 제외)`
                   : exclude
@@ -90,7 +91,7 @@ export default function PokedexTagFilter({
                       : `${tag} 제외 (다시 누르면 해제)`
                     : subActiveLook
                       ? `전설 중 ${tag} 제외 필터 켜기`
-                      : isGen || tag === '전설' || tag === '환상'
+                      : isGen || isOrCategory
                         ? `${tag} 필터 (다른 태그와 함께 선택 가능)`
                         : `${tag} 필터`
               }
