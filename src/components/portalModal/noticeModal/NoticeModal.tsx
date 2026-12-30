@@ -1,70 +1,33 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 
 import ModalFrame from '@/components/portalModal/ModalFrame';
 import { useNoticeModalStore } from '@/store/NoticeModalStore';
 import {
-  clearNoticeDismiss,
+  CURRENT_NOTICE_VERSION,
   dismissNotice,
-  dismissNoticeForSession,
-  isNoticeDismissed,
-  isNoticeHidden,
-  subscribeNoticeDismiss,
 } from '@/utils/noticeModalStorage';
 
 import s from './noticeModal.module.scss';
-
-const CURRENT_UPDATE_VERSION = '2026-12-06';
 
 const NoticeModal = () => {
   const storeOpen = useNoticeModalStore((state) => state.isOpen);
   const setStoreOpen = useNoticeModalStore((state) => state.setIsOpen);
 
-  const noticeHidden = useSyncExternalStore(
-    subscribeNoticeDismiss,
-    () => isNoticeHidden(CURRENT_UPDATE_VERSION),
-    () => true,
-  );
-  const storedDismissed = useSyncExternalStore(
-    subscribeNoticeDismiss,
-    () => isNoticeDismissed(CURRENT_UPDATE_VERSION),
-    () => true,
-  );
-
-  const [hideUntilNextUpdate, setHideUntilNextUpdate] = useState(false);
-  const [checkboxReady, setCheckboxReady] = useState(false);
-
-  const autoOpen = !noticeHidden;
-  const open = storeOpen || autoOpen;
-
-  if (open && !checkboxReady) {
-    setHideUntilNextUpdate(storedDismissed);
-    setCheckboxReady(true);
-  } else if (!open && checkboxReady) {
-    setCheckboxReady(false);
-  }
+  useEffect(() => {
+    if (!storeOpen) return;
+    dismissNotice(CURRENT_NOTICE_VERSION);
+  }, [storeOpen]);
 
   const handleModalChange: React.Dispatch<React.SetStateAction<boolean>> = (
     value,
   ) => {
     const next = typeof value === 'function' ? value(true) : value;
-    if (next) {
-      setStoreOpen(true);
-      return;
-    }
-
-    if (hideUntilNextUpdate) {
-      dismissNotice(CURRENT_UPDATE_VERSION);
-    } else {
-      clearNoticeDismiss();
-      dismissNoticeForSession(CURRENT_UPDATE_VERSION);
-    }
-
-    setStoreOpen(false);
+    setStoreOpen(next);
   };
 
-  if (!open) return null;
+  if (!storeOpen) return null;
 
   return (
     <ModalFrame
@@ -268,19 +231,7 @@ const NoticeModal = () => {
           </div>
         </details>
 
-        <div className={s.footer}>
-          <label className={s.checkbox}>
-            <input
-              type="checkbox"
-              className={s.checkboxInput}
-              checked={hideUntilNextUpdate}
-              onChange={(event) =>
-                setHideUntilNextUpdate(event.target.checked)
-              }
-            />
-            <span>다음 업데이트 전까지 보지 않기</span>
-          </label>
-        </div>
+        <div className={s.footer} />
       </div>
     </ModalFrame>
   );

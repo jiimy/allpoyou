@@ -1,5 +1,7 @@
 const STORAGE_KEY = 'allpoyou:notice-dismissed-version';
-const SESSION_KEY = 'allpoyou:notice-session-closed-version';
+
+/** 업데이트 안내 버전. 바꾸면 플로팅 버튼에 빨간 점이 다시 표시됩니다. */
+export const CURRENT_NOTICE_VERSION = '2026-12-06';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -12,11 +14,7 @@ export function subscribeNoticeDismiss(onStoreChange: () => void) {
   listeners.add(onStoreChange);
 
   const onStorage = (event: StorageEvent) => {
-    if (
-      event.key === STORAGE_KEY ||
-      event.key === SESSION_KEY ||
-      event.key === null
-    ) {
+    if (event.key === STORAGE_KEY || event.key === null) {
       onStoreChange();
     }
   };
@@ -29,6 +27,7 @@ export function subscribeNoticeDismiss(onStoreChange: () => void) {
   };
 }
 
+/** 해당 버전 안내를 이미 확인했는지 */
 export function isNoticeDismissed(version: string): boolean {
   if (typeof window === 'undefined') return true;
 
@@ -39,40 +38,15 @@ export function isNoticeDismissed(version: string): boolean {
   }
 }
 
-/** 체크 없이 닫은 경우: 같은 탭/창 세션 동안만 숨김 */
-export function isNoticeSessionClosed(version: string): boolean {
-  if (typeof window === 'undefined') return true;
-
-  try {
-    return sessionStorage.getItem(SESSION_KEY) === version;
-  } catch {
-    return false;
-  }
+/** 새 업데이트 안내가 있는지 (빨간 점 표시용) */
+export function hasUnreadNotice(version = CURRENT_NOTICE_VERSION): boolean {
+  return !isNoticeDismissed(version);
 }
 
-/** 자동 노출 억제 여부 (다음 업데이트까지 or 이번 세션) */
-export function isNoticeHidden(version: string): boolean {
-  return isNoticeDismissed(version) || isNoticeSessionClosed(version);
-}
-
+/** 안내를 확인함으로 표시 (빨간 점 제거) */
 export function dismissNotice(version: string) {
   if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY, version);
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    // ignore
-  }
-  emit();
-}
-
-export function dismissNoticeForSession(version: string) {
-  if (typeof window === 'undefined') return;
-  try {
-    sessionStorage.setItem(SESSION_KEY, version);
-  } catch {
-    // ignore
-  }
   emit();
 }
 

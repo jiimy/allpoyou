@@ -2,7 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useOutOfClick } from '@/hooks/useOutOfClick';
 import { usePokemonTeamPersistHydrated } from '@/hooks/usePokemonTeamPersistHydrated';
 import { fetchPokemonList, getCachedPokemonList } from '@/store/PokemonStore';
@@ -29,6 +36,10 @@ import { useFloatingBtnStore } from '@/store/FloatingBtnStore';
 import { useSearchBarFocusStore } from '@/store/SearchBarFocusStore';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import { useHeldModifiers } from '@/hooks/useHeldModifiers';
+import {
+  hasUnreadNotice,
+  subscribeNoticeDismiss,
+} from '@/utils/noticeModalStorage';
 import s from './floatingBtn.module.scss';
 import Command from '../command/Command';
 
@@ -99,6 +110,11 @@ const FloatingBtn = () => {
   const teamModalOpen = useTeamModalStore((state) => state.isOpen);
   const setTeamModalOpen = useTeamModalStore((state) => state.setIsOpen);
   const setNoticeModalOpen = useNoticeModalStore((state) => state.setIsOpen);
+  const showNoticeBadge = useSyncExternalStore(
+    subscribeNoticeDismiss,
+    () => hasUnreadNotice(),
+    () => false,
+  );
   const pendingModal = useSearchHistoryStore((state) => state.pendingModal);
   const consumePendingModal = useSearchHistoryStore(
     (state) => state.consumePendingModal,
@@ -216,6 +232,9 @@ const FloatingBtn = () => {
                   className={s.menuBtn}
                   onClick={() => handleItemClick(item)}
                 >
+                  {item.id === 'notice' && showNoticeBadge ? (
+                    <span className={s.noticeBadge} aria-label="새 업데이트" />
+                  ) : null}
                   {item.label}
                   {item.id === 'type-calc' && (
                     <Command shortcutId="modal-type-calc" />

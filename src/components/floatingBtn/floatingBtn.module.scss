@@ -41,6 +41,7 @@
 }
 
 .menuBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,6 +65,18 @@
     transform: translateY(-1px);
     box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
   }
+}
+
+.noticeBadge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #ffffff;
+  pointer-events: none;
 }
 
 .floatingBtn {
@@ -143,5 +156,9 @@
     background: #1e293b;
     color: #f8fafc;
     box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  }
+
+  .noticeBadge {
+    box-shadow: 0 0 0 2px #1e293b;
   }
 }
