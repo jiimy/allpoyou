@@ -603,7 +603,7 @@ export default function MoveList({
       {selectedPokemon ? (
         <section className={s.pokemonMovesSection}>
           <h3 className={s.pokemonMovesTitle}>
-            {selectedPokemon.nameKo} · 배울 수 있는 기술
+            {selectedPokemon.nameKo} · 배울 수 있는 기술 &nbsp;
             {pochampsOnly ? ' · 포챔스' : ''}
             <a
               href={`https://pokemon.fandom.com/ko/wiki/${encodeURIComponent(getNamuWikiNameKo(selectedPokemon.nameKo))}_(포켓몬)#배우는_기술`}
