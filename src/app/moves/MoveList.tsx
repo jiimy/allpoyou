@@ -221,6 +221,7 @@ export default function MoveList({
     useState<LearnableStatSortKey | null>(null);
   const [learnableStatSortDir, setLearnableStatSortDir] =
     useState<LearnableStatSortDirection>('desc');
+  const [learnableTypeFilter, setLearnableTypeFilter] = useState<string[]>([]);
   const [pokemonCatalog, setPokemonCatalog] = useState<Pokemon[]>(() =>
     getCachedPokemonList(),
   );
@@ -267,11 +268,42 @@ export default function MoveList({
     return map;
   }, [pokemonCatalog]);
 
+  const learnableTypeOptions = useMemo(() => {
+    const present = new Set<string>();
+    for (const entry of learnablePokemon) {
+      const types = pokemonByNameKo.get(entry.nameKo)?.types;
+      if (!types) continue;
+      for (const type of types) present.add(type);
+    }
+    return MOVE_TYPE_OPTIONS.map((opt) => opt.label).filter((type) =>
+      present.has(type),
+    );
+  }, [learnablePokemon, pokemonByNameKo]);
+
+  useEffect(() => {
+    // 목록이 바뀌면 타입 전체 선택으로 초기화
+    setLearnableTypeFilter(learnableTypeOptions);
+  }, [learnablePokemon, learnableTypeOptions]);
+
+  const learnableAllTypesSelected =
+    learnableTypeOptions.length > 0 &&
+    learnableTypeOptions.every((type) => learnableTypeFilter.includes(type));
+
   const sortedLearnablePokemon = useMemo(() => {
-    if (!learnableStatSortKey) return learnablePokemon;
+    const selected = new Set(learnableTypeFilter);
+    const base =
+      selected.size === 0
+        ? []
+        : learnablePokemon.filter((entry) => {
+            const types = pokemonByNameKo.get(entry.nameKo)?.types;
+            if (!types || types.length === 0) return false;
+            return types.some((type) => selected.has(type));
+          });
+
+    if (!learnableStatSortKey) return base;
 
     const dirMult = learnableStatSortDir === 'asc' ? 1 : -1;
-    return [...learnablePokemon].sort((a, b) => {
+    return [...base].sort((a, b) => {
       const ap = pokemonByNameKo.get(a.nameKo);
       const bp = pokemonByNameKo.get(b.nameKo);
       const av = ap ? Number(ap[learnableStatSortKey]) : Number.NaN;
@@ -288,10 +320,23 @@ export default function MoveList({
     });
   }, [
     learnablePokemon,
+    learnableTypeFilter,
     learnableStatSortKey,
     learnableStatSortDir,
     pokemonByNameKo,
   ]);
+
+  const handleLearnableTypeClick = (type: string) => {
+    setLearnableTypeFilter((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type],
+    );
+  };
+
+  const handleLearnableTypeAllClick = () => {
+    setLearnableTypeFilter(
+      learnableAllTypesSelected ? [] : [...learnableTypeOptions],
+    );
+  };
 
   const sortedMoves = useMemo(
     () => sortMoves(moves, sortKey, sortDirection, pochampsOnly),
@@ -539,8 +584,60 @@ export default function MoveList({
             </p>
           ) : (
             <>
+              {learnableTypeOptions.length > 0 ? (
+                <div
+                  className={s.learnableTypeRow}
+                  role="group"
+                  aria-label="배울 수 있는 포켓몬 타입 필터"
+                >
+                  <button
+                    type="button"
+                    className={`${s.learnableTypeBtn} ${s.learnableTypeBtnAll} ${learnableAllTypesSelected ? s.learnableTypeBtnActive : ''}`}
+                    aria-pressed={learnableAllTypesSelected}
+                    aria-label={
+                      learnableAllTypesSelected
+                        ? '타입 전체 해제'
+                        : '타입 전체 선택'
+                    }
+                    onClick={handleLearnableTypeAllClick}
+                  >
+                    {learnableAllTypesSelected ? '전체' : '전체'}
+                  </button>
+                  {learnableTypeOptions.map((type) => {
+                    const active = learnableTypeFilter.includes(type);
+                    const color = TYPE_COLOR[type] ?? '#999';
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        className={`${s.learnableTypeBtn} ${active ? s.learnableTypeBtnActive : ''}`}
+                        aria-pressed={active}
+                        style={
+                          active
+                            ? {
+                                background: color,
+                                borderColor: color,
+                                color: '#fff',
+                              }
+                            : {
+                                borderColor: color,
+                                color,
+                              }
+                        }
+                        onClick={() => handleLearnableTypeClick(type)}
+                      >
+                        {type}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
               <p className={s.learnableCount}>
                 {sortedLearnablePokemon.length.toLocaleString()}마리
+                {learnableTypeFilter.length > 0 &&
+                !learnableAllTypesSelected
+                  ? ` · ${learnableTypeFilter.join(' / ')}`
+                  : ''}
               </p>
               <ul className={s.learnableList}>
                 {sortedLearnablePokemon.map((p) => {
