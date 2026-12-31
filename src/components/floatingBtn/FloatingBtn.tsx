@@ -259,6 +259,9 @@ const FloatingBtn = () => {
           aria-expanded={menuOpen}
           onClick={() => setIsOpen((prev) => !prev)}
         >
+          {showNoticeBadge ? (
+            <span className={s.floatingNoticeBadge} aria-label="새 업데이트" />
+          ) : null}
           <span className={s.icon} aria-hidden="true" />
         </button>
       </div>

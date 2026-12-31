@@ -35,7 +35,25 @@ export type Pokemon = {
   tag: string;
 };
 
+/** pokemon.csv 데이터 리비전 — 태그 등 데이터 변경 시 증가해 브라우저/메모리 캐시를 갱신 */
+const POKEMON_CSV_REVISION = '2026-12-30-ub';
+
+const ULTRA_BEAST_NAME_KO = new Set([
+  '텅비드',
+  '매시붕',
+  '페로코체',
+  '전수목',
+  '종이신도',
+  '철화구야',
+  '악식킹',
+  '두파팡',
+  '차곡차곡',
+  '베베놈',
+  '아고용',
+]);
+
 let cachedList: Pokemon[] | null = null;
+let cachedRevision: string | null = null;
 const byId = new Map<number, Pokemon>();
 const byEnglishName = new Map<string, Pokemon>();
 const byNameKo = new Map<string, Pokemon>();
@@ -76,10 +94,16 @@ function isValidCachedList(list: Pokemon[] | null): list is Pokemon[] {
 export async function fetchPokemonList(force = false): Promise<Pokemon[]> {
   if (typeof window === 'undefined') return [];
 
-  if (!force && isValidCachedList(cachedList)) return cachedList;
+  if (
+    !force &&
+    cachedRevision === POKEMON_CSV_REVISION &&
+    isValidCachedList(cachedList)
+  ) {
+    return cachedList;
+  }
 
-  const res = await fetch('/data/pokemon.csv', {
-    cache: force ? 'no-store' : 'no-cache',
+  const res = await fetch(`/data/pokemon.csv?v=${POKEMON_CSV_REVISION}`, {
+    cache: 'no-store',
   });
   if (!res.ok) {
     throw new Error(`포켓몬 목록 로드 실패 (${res.status})`);
@@ -87,6 +111,7 @@ export async function fetchPokemonList(force = false): Promise<Pokemon[]> {
 
   const csv = await res.text();
   cachedList = parsePokemonCsv(csv);
+  cachedRevision = POKEMON_CSV_REVISION;
   indexPokemon(cachedList);
   return cachedList;
 }
@@ -147,6 +172,7 @@ export const POKEDEX_TAGS: string[] = [
   '초전설',
   '준전설',
   '환상',
+  '울트라비스트',
   '패러독스',
 ];
 
@@ -180,6 +206,12 @@ export function pokemonMatchesPokedexTag(
   if (tag === '초전설') return pokemon.note.includes('초전설');
   if (tag === '준전설') return pokemon.note.includes('준전설');
   if (tag === '환상') return pokemon.note.includes('환상');
+  if (tag === '울트라비스트') {
+    return (
+      pokemon.tag.includes('울트라비스트') ||
+      ULTRA_BEAST_NAME_KO.has(pokemon.nameKo)
+    );
+  }
   if (tag === '패러독스') return pokemon.tag.includes('패러독스');
 
   return false;
@@ -191,7 +223,12 @@ function isGenerationTag(tag: string): boolean {
 
 /** 전설 계열 OR 그룹 (세대 include와 동일하게 서로 OR) */
 function isLegendaryOrTag(tag: string): boolean {
-  return tag === '전설' || tag === '환상' || tag === '패러독스';
+  return (
+    tag === '전설' ||
+    tag === '환상' ||
+    tag === '울트라비스트' ||
+    tag === '패러독스'
+  );
 }
 
 /** 전설 include 아래에서 제외 토글용 하위 태그 */
@@ -274,6 +311,7 @@ function isCategoryIncludeTag(tag: string): boolean {
     tag === '초전설' ||
     tag === '준전설' ||
     tag === '환상' ||
+    tag === '울트라비스트' ||
     tag === '패러독스'
   );
 }
@@ -281,8 +319,8 @@ function isCategoryIncludeTag(tag: string): boolean {
 /**
  * 태그 선택(포함/제외)으로 필터링합니다.
  * - 1~9세대 include끼리: OR
- * - 전설이 켜진 경우: 세대 그룹 AND (전설·환상·패러독스 OR), 초/준전설은 전설 중 제외
- * - 전설이 꺼진 경우: 세대 그룹 AND (초전설·준전설·환상·패러독스 OR)
+ * - 전설이 켜진 경우: 세대 그룹 AND (전설·환상·울트라비스트·패러독스 OR), 초/준전설은 전설 중 제외
+ * - 전설이 꺼진 경우: 세대 그룹 AND (초전설·준전설·환상·울트라비스트·패러독스 OR)
  *   (예: 9세대+환상 → 9세대이면서 환상)
  *   세대만 / 분류만 있으면 해당 그룹만 적용
  * - 즐겨찾기 등 나머지·exclude: AND
@@ -384,10 +422,10 @@ export function filterPokemonByTagSelections(
  * 태그(세대/전설 계열)로 포켓몬 목록을 필터링합니다.
  * - `N세대`: generation === N
  * - `전설`: note에 '전설' 포함 (초전설·준전설 포함)
- * - `전설`+`환상`+`패러독스` include: OR (세대와는 AND)
+ * - `전설`+`환상`+`울트라비스트`+`패러독스` include: OR (세대와는 AND)
  * - `N세대`+`환상`: 해당 세대의 환상만
  * - `초전설` / `준전설` / `환상`: 해당 note만
- * - `패러독스`: tag에 '패러독스' 포함
+ * - `울트라비스트` / `패러독스`: tag에 해당 문자열 포함
  */
 export function filterPokemonByTag(list: Pokemon[], tag: string | null): Pokemon[] {
   if (!tag) return list;
@@ -530,6 +568,25 @@ export function cyclePokedexTagSelection(
     return clearLegendarySubTags(removed);
   }
   return removed;
+}
+
+/**
+ * 선택(include) 상태 태그를 제외(exclude)로 바꾸지 않고 바로 해제합니다.
+ * (길게 누르기용 — 전설이면 초/준전설 선택도 함께 해제)
+ */
+export function clearPokedexTagSelection(
+  selections: PokedexTagSelection[],
+  tag: string,
+): PokedexTagSelection[] {
+  if (tag === '전설') {
+    return selections.filter(
+      (entry) =>
+        entry.tag !== '전설' &&
+        entry.tag !== '초전설' &&
+        entry.tag !== '준전설',
+    );
+  }
+  return selections.filter((entry) => entry.tag !== tag);
 }
 
 export function searchPokemonByName(

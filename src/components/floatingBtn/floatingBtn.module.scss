@@ -80,6 +80,7 @@
 }
 
 .floatingBtn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,12 +106,28 @@
   }
 }
 
+.floatingNoticeBadge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #2563eb;
+  pointer-events: none;
+}
+
 .floatingBtnOpen {
   background: #1e293b;
   box-shadow: 0 6px 20px rgb(15 23 42 / 35%);
 
   &:hover {
     background: #0f172a;
+  }
+
+  .floatingNoticeBadge {
+    box-shadow: 0 0 0 2px #1e293b;
   }
 }
 

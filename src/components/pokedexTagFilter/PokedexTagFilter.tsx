@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+
 import {
   POKEDEX_TAGS,
   type PokedexTagSelection,
@@ -7,9 +9,12 @@ import {
 
 import s from './pokedexTagFilter.module.scss';
 
+const LONG_PRESS_MS = 300;
+
 type PokedexTagFilterProps = {
   selections: PokedexTagSelection[];
   onCycleTag: (tag: string) => void;
+  onClearTag: (tag: string) => void;
   onClear: () => void;
 };
 
@@ -21,9 +26,84 @@ function isLegendarySubTag(tag: string) {
   return tag === '초전설' || tag === '준전설';
 }
 
+type TagButtonProps = {
+  tag: string;
+  label: string;
+  showActive: boolean;
+  showExclude: boolean;
+  ariaLabel: string;
+  canLongPressClear: boolean;
+  onCycleTag: (tag: string) => void;
+  onClearTag: (tag: string) => void;
+};
+
+function TagButton({
+  tag,
+  label,
+  showActive,
+  showExclude,
+  ariaLabel,
+  canLongPressClear,
+  onCycleTag,
+  onClearTag,
+}: TagButtonProps) {
+  const timerRef = useRef<number | null>(null);
+  const longPressedRef = useRef(false);
+
+  const clearTimer = () => {
+    if (timerRef.current == null) return;
+    window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
+
+  const handlePointerDown = () => {
+    longPressedRef.current = false;
+    clearTimer();
+    if (!canLongPressClear) return;
+
+    timerRef.current = window.setTimeout(() => {
+      longPressedRef.current = true;
+      timerRef.current = null;
+      onClearTag(tag);
+    }, LONG_PRESS_MS);
+  };
+
+  const handlePointerEnd = () => {
+    clearTimer();
+  };
+
+  const handleClick = () => {
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
+    onCycleTag(tag);
+  };
+
+  return (
+    <button
+      type="button"
+      className={`${s.tagBtn} ${showActive ? s.tagBtnActive : ''} ${showExclude ? s.tagBtnExclude : ''}`}
+      aria-pressed={showActive || showExclude}
+      aria-label={ariaLabel}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerEnd}
+      onPointerLeave={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onContextMenu={(event) => {
+        if (canLongPressClear) event.preventDefault();
+      }}
+      onClick={handleClick}
+    >
+      {label}
+    </button>
+  );
+}
+
 export default function PokedexTagFilter({
   selections,
   onCycleTag,
+  onClearTag,
   onClear,
 }: PokedexTagFilterProps) {
   const modeByTag = new Map(
@@ -65,9 +145,33 @@ export default function PokedexTagFilter({
         // 둘 다 제외면 전설 그룹 필터 해제와 맞춰 기본 UI (하나만 제외일 때는 빨간 제외 UI)
         const showExclude = exclude && !(isSub && bothSubsExcluded);
         const subExcludeUnderLegend = isSub && legendInclude && exclude;
-        const showDividerBefore = tag === '전설' || tag === '환상';
-        const isOrCategory = tag === '전설' || tag === '환상' || tag === '패러독스';
+        const showDividerBefore =
+          tag === '전설' ||
+          tag === '환상' ||
+          tag === '울트라비스트' ||
+          tag === '패러독스';
+        const isOrCategory =
+          tag === '전설' ||
+          tag === '환상' ||
+          tag === '울트라비스트' ||
+          tag === '패러독스';
         const showExcludeLabel = exclude && !(isSub && bothSubsExcluded);
+        // 선택(활성) 상태에서만 길게 누르기 → 선택 해제 (제외로 가지 않음)
+        const canLongPressClear = showActive && !showExclude;
+
+        const ariaLabel = include
+          ? isGen || isOrCategory
+            ? `${tag} 포함 (짧게: 제외, 길게: 선택 해제)`
+            : `${tag}만 보기 (짧게: 제외, 길게: 선택 해제)`
+          : exclude
+            ? subExcludeUnderLegend
+              ? `전설 중 ${tag} 제외 (다시 누르면 해제)`
+              : `${tag} 제외 (다시 누르면 해제)`
+            : subActiveLook
+              ? `전설 중 ${tag} 제외 필터 켜기`
+              : isGen || isOrCategory
+                ? `${tag} 필터 (다른 태그와 함께 선택 가능)`
+                : `${tag} 필터`;
 
         return (
           <span key={tag} className={s.tagItem}>
@@ -76,29 +180,16 @@ export default function PokedexTagFilter({
                 |
               </span>
             ) : null}
-            <button
-              type="button"
-              className={`${s.tagBtn} ${showActive ? s.tagBtnActive : ''} ${showExclude ? s.tagBtnExclude : ''}`}
-              aria-pressed={showActive || showExclude}
-              aria-label={
-                include
-                  ? isGen || isOrCategory
-                    ? `${tag} 포함 (다시 누르면 제외)`
-                    : `${tag}만 보기 (다시 누르면 제외)`
-                  : exclude
-                    ? subExcludeUnderLegend
-                      ? `전설 중 ${tag} 제외 (다시 누르면 해제)`
-                      : `${tag} 제외 (다시 누르면 해제)`
-                    : subActiveLook
-                      ? `전설 중 ${tag} 제외 필터 켜기`
-                      : isGen || isOrCategory
-                        ? `${tag} 필터 (다른 태그와 함께 선택 가능)`
-                        : `${tag} 필터`
-              }
-              onClick={() => onCycleTag(tag)}
-            >
-              {showExcludeLabel ? `${tag}제외` : tag}
-            </button>
+            <TagButton
+              tag={tag}
+              label={showExcludeLabel ? `${tag}제외` : tag}
+              showActive={showActive}
+              showExclude={showExclude}
+              ariaLabel={ariaLabel}
+              canLongPressClear={canLongPressClear}
+              onCycleTag={onCycleTag}
+              onClearTag={onClearTag}
+            />
           </span>
         );
       })}

@@ -147,6 +147,11 @@ function isParadoxTag(tag: string): boolean {
   return tag.includes('패러독스');
 }
 
+/** tag 기준 울트라비스트 여부 (예: 울트라비스트 - 썬 · 문) */
+function isUltraBeastTag(tag: string): boolean {
+  return tag.includes('울트라비스트');
+}
+
 function comparePokemonSort(
   a: Pokemon,
   b: Pokemon,
@@ -681,6 +686,7 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
   const hiddenAbilities = ensureStringArray(activePokemon.s_ability);
   const classificationLabel = getPokemonClassificationLabel(activePokemon.note);
   const showParadoxTag = isParadoxTag(activePokemon.tag);
+  const showUltraBeastTag = isUltraBeastTag(activePokemon.tag);
   const showEvolutionNav =
     prevEvolutionNames.length > 0 || nextEvolutionNames.length > 0;
   const selectedStatKey =
@@ -848,6 +854,13 @@ const SelectPokeModal = ({ pokemon, setOnModal }: SelectPokeModalProps) => {
                             }`}
                           >
                             {classificationLabel}
+                          </span>
+                        ) : null}
+                        {showUltraBeastTag ? (
+                          <span
+                            className={`${s.metaTag} ${s.metaTagUltraBeast}`}
+                          >
+                            울트라비스트
                           </span>
                         ) : null}
                         {showParadoxTag ? (

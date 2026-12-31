@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'allpoyou:notice-dismissed-version';
 
 /** 업데이트 안내 버전. 바꾸면 플로팅 버튼에 빨간 점이 다시 표시됩니다. */
-export const CURRENT_NOTICE_VERSION = '2026-12-06';
+export const CURRENT_NOTICE_VERSION = '2026-12-30';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

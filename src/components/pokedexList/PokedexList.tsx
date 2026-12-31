@@ -42,6 +42,26 @@ import s from './pokedex.module.scss';
 const PAGE_SIZE = 16;
 const EMPTY_FAVORITE_IDS: number[] = [];
 
+/**
+ * 목록 태그 표시용
+ * - 패러독스 - 과거 → 과거
+ * - 울트라비스트 - 썬 · 문 → 썬 · 문
+ * - 울트라비스트 - 울트라썬 · 울트라문 → 울트라썬 · 울트라문
+ */
+function formatPokemonTagLabel(tag: string): string {
+  const paradoxPrefix = '패러독스 - ';
+  if (tag.startsWith(paradoxPrefix)) {
+    return tag.slice(paradoxPrefix.length);
+  }
+
+  const ultraPrefix = '울트라비스트 - ';
+  if (tag.startsWith(ultraPrefix)) {
+    return tag.slice(ultraPrefix.length);
+  }
+
+  return tag;
+}
+
 function typeSlotRank(
   pokemon: Pokemon,
   tokens: string[],
@@ -173,7 +193,9 @@ function PokemonCard({
         </svg>
       </button>
       # {pokemon.number}
-      {pokemon.tag ? <span className={s.tag}>{pokemon.tag}</span> : null}
+      {pokemon.tag ? (
+        <span className={s.tag}>{formatPokemonTagLabel(pokemon.tag)}</span>
+      ) : null}
       <div className={s.imageWrap}>
         {imageUrl && !imageError ? (
           <Image

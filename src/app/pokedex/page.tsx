@@ -13,6 +13,7 @@ import PokemonDetailSearch, {
 import { TYPE_COLOR } from '@/constants/pokemonTypeColor';
 import { useUrlQueryParams } from '@/hooks/useUrlQueryParams';
 import {
+  clearPokedexTagSelection,
   cyclePokedexTagSelection,
   parsePokedexTagSelections,
   serializePokedexTagSelections,
@@ -106,6 +107,13 @@ function PokedexPageContent() {
     [commitTagSelections, tagSelections],
   );
 
+  const handleClearTag = useCallback(
+    (tag: string) => {
+      commitTagSelections(clearPokedexTagSelection(tagSelections, tag));
+    },
+    [commitTagSelections, tagSelections],
+  );
+
   const handleClearTags = useCallback(() => {
     commitTagSelections([]);
   }, [commitTagSelections]);
@@ -172,6 +180,7 @@ function PokedexPageContent() {
       <PokedexTagFilter
         selections={tagSelections}
         onCycleTag={handleCycleTag}
+        onClearTag={handleClearTag}
         onClear={handleClearTags}
       />
       <PokemonDetailSearch

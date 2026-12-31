@@ -41,12 +41,15 @@ const NoticeModal = () => {
         <h2 className={s.title}>업데이트 안내</h2>
 
         <div className={s.currentSection}>
-          26.12.06
+          26.12.30
           <ul className={s.list}>
             <li className={s.item}>
-              포챔스 레귤레이션 M-D 데이터 반영
+              도감 페이지
               <span className={s.subText}>
-                - 입국된 포켓몬, 변경 및 추가된 특성, 입국된 도구, 변경된 기술이 반영
+                - 선택한 버튼을 0.3초 누르면 선택이 해제됩니다. (예: 1세대 선택 버튼 0.3초간 클릭 시 선택 해제)
+                <br/>
+                제외할때는 기존과 같이 버튼을 2번 클릭하면 됩니다.
+                - 울트라비스트 포켓몬 분류 추가
               </span>
             </li>
           </ul>
@@ -55,6 +58,15 @@ const NoticeModal = () => {
         <details className={s.pastDetails}>
           <summary className={s.pastSummary}>지난 업데이트 내역</summary>
           <div className={s.pastBody}>
+            26.12.06
+            <ul className={s.list}>
+              <li className={s.item}>
+                포챔스 레귤레이션 M-D 데이터 반영
+                <span className={s.subText}>
+                  - 입국된 포켓몬, 변경 및 추가된 특성, 입국된 도구, 변경된 기술이 반영
+                </span>
+              </li>
+            </ul>
             26.11.29
             <ul className={s.list}>
               <li className={s.item}>
