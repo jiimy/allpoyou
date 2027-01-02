@@ -4,12 +4,12 @@ import { useEffect } from 'react';
 
 import ModalFrame from '@/components/portalModal/ModalFrame';
 import { useNoticeModalStore } from '@/store/NoticeModalStore';
-import {
-  CURRENT_NOTICE_VERSION,
-  dismissNotice,
-} from '@/utils/noticeModalStorage';
+import { dismissNotice } from '@/utils/noticeModalStorage';
 
 import s from './noticeModal.module.scss';
+
+/** 업데이트 안내 버전. 바꾸면 플로팅 버튼에 빨간 점이 다시 표시됩니다. */
+export const CURRENT_NOTICE_VERSION = '2026-12-30';
 
 const NoticeModal = () => {
   const storeOpen = useNoticeModalStore((state) => state.isOpen);

@@ -36,6 +36,7 @@ import { useFloatingBtnStore } from '@/store/FloatingBtnStore';
 import { useSearchBarFocusStore } from '@/store/SearchBarFocusStore';
 import { useSearchHistoryStore } from '@/store/SearchHistoryStore';
 import { useHeldModifiers } from '@/hooks/useHeldModifiers';
+import { CURRENT_NOTICE_VERSION } from '@/components/portalModal/noticeModal/NoticeModal';
 import {
   hasUnreadNotice,
   subscribeNoticeDismiss,
@@ -112,7 +113,7 @@ const FloatingBtn = () => {
   const setNoticeModalOpen = useNoticeModalStore((state) => state.setIsOpen);
   const showNoticeBadge = useSyncExternalStore(
     subscribeNoticeDismiss,
-    () => hasUnreadNotice(),
+    () => hasUnreadNotice(CURRENT_NOTICE_VERSION),
     () => false,
   );
   const pendingModal = useSearchHistoryStore((state) => state.pendingModal);
